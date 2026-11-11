@@ -18,6 +18,11 @@ persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
 exec-on-workspace-change = ['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
+# System Settings has a fixed-size window, so AeroSpace floats it as a dialog
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout tiling'
+
 
 
 # Keyboard mappings
