@@ -1,53 +1,23 @@
 #!/bin/bash
+# Mac-style battery: "58% <glyph>". Percent goes in icon, SF Symbol in label,
+# so the percent sits left of the glyph like the native menu bar.
 
-BATT_PERCENT=$(pmset -g batt | grep -Eo "\d+%" | cut -d% -f1)
-CHARGING=$(pmset -g batt | grep 'AC Power')
+BATT=$(pmset -g batt)
+PERCENT=$(echo "$BATT" | grep -Eo "\d+%" | cut -d% -f1)
 
-# case ${BATT_PERCENT} in
-#    100) ICON="󰁹" ;;
-#     9[0-9]) ICON="󰁹" ;;
-#     8[0-9]) ICON="󰂂" ;;
-#     7[0-9]) ICON="󰂀" ;;
-#     6[0-9]) ICON="󰁿" ;;
-#     5[0-9]) ICON="󰁾" ;;
-#     4[0-9]) ICON="󰁽" ;;
-#     3[0-9]) ICON="󰁼" ;;
-#     2[0-9]) ICON="󰁻" ;;
-#     1[0-9]) ICON="󰁺" ;;
-#     *) ICON="󰁻"
-# esac
-
-case ${BATT_PERCENT} in
-   100) ICON="" ;;
-    9[0-9]) ICON="" ;;
-    8[0-9]) ICON="" ;;
-    7[0-9]) ICON="" ;;
-    6[0-9]) ICON="" ;;
-    5[0-9]) ICON="" ;;
-    4[0-9]) ICON="" ;;
-    3[0-9]) ICON="" ;;
-    2[0-9]) ICON="" ;;
-    1[0-9]) ICON="" ;;
-    *) ICON=""
+case ${PERCENT} in
+  9[0-9]|100) GLYPH="􀛨" ;;
+  [6-8][0-9]) GLYPH="􀺸" ;;
+  [3-5][0-9]) GLYPH="􀺶" ;;
+  [1-2][0-9]) GLYPH="􀛩" ;;
+  *) GLYPH="􀛪" ;;
 esac
-#
-if [[ $CHARGING != "" ]]; then
 
-  # printf "%d\n" "'$ICON" >> ./memory/debug.log
-  sketchybar -m --set battery \
-    icon.color=0xFF28BD32 \
-    icon=$ICON \
-    label=$(printf "${BATT_PERCENT}%%")
-  exit 0
-fi
+COLOR=0xFFFFFFFF
+[[ $BATT == *"AC Power"* ]] && GLYPH="􀢋"
+[[ $BATT != *"AC Power"* && ${PERCENT} -le 20 ]] && COLOR=0xFFFF453A
 
-[[ ${BATT_PERCENT} -gt 30 ]] && COLOR=0xFFEB5905 || COLOR=0xFFFF0000
-[[ ${BATT_PERCENT} -gt 10 ]] && COLOR=0xFF${color5:1} || COLOR=0xFFFF0000
-
-
-
-
-sketchybar -m --set battery\
-  icon.color=0xFFFFFFFF \
-  icon=$ICON \
-  label=$(printf "${BATT_PERCENT}%%")
+sketchybar -m --set battery \
+  icon="${PERCENT}%" \
+  label="$GLYPH" \
+  label.color=$COLOR

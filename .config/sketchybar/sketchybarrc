@@ -74,16 +74,25 @@ sketchybar -m --add item clock right \
                           script="~/.config/sketchybar/plugins/clock.sh" \
                           padding_left=4 \
                           padding_right=10 \
-                          icon.padding_right=5 \
+                          icon.drawing=off \
                           icon.font="FiraCode Nerd Font:Bold:$((FONT_SIZE + 3))" \
+                          label.font="SF Pro:Medium:13.0" \
                           background.corner_radius=8 \
                           background.height=$((HEIGHT - 12)) 
                           # background.color=0xFF333333 
 
-sketchybar -m --add alias "Control Center,Battery" right \
-              --set "Control Center,Battery" \
-              padding_right=-7 \
-              alias.color=0xFFFFFFFF \
+# macOS 27 draws menu bar extras inside MenuBarAgent, so aliases of them render empty
+sketchybar -m --add item battery right \
+              --set battery update_freq=30 \
+              icon.font="SF Pro:Regular:12.0" \
+              icon.padding_left=0 \
+              icon.padding_right=4 \
+              label.font="SF Pro:Regular:15.0" \
+              label.padding_left=0 \
+              label.padding_right=0 \
+              script="~/.config/sketchybar/plugins/power.sh" \
+              padding_left=4 \
+              padding_right=6 \
               click_script="open -a 'coconutBattery'"
 
 sketchybar -m --add item control_center right \
@@ -92,7 +101,7 @@ sketchybar -m --add item control_center right \
                           label.drawing=off \
                           padding_left=4 \
                           padding_right=4 \
-                          click_script="osascript -e 'tell application \"System Events\" to tell process \"Control Center\" to perform action \"AXPress\" of menu bar item 5 of menu bar 1'"
+                          click_script="osascript -e 'tell application \"System Events\" to tell process \"MenuBarAgent\" to perform action \"AXPress\" of menu bar item 1 of group 5 of menu bar 1'"
 
 
 sketchybar -m --add alias "Stats,Battery" right \
@@ -106,7 +115,7 @@ sketchybar -m --add item ice_toggle right \
                           label.drawing=off \
                           padding_left=6 \
                           padding_right=6 \
-                          click_script="osascript -e 'tell application \"System Events\" to tell process \"Ice\" to click menu bar item 2 of menu bar 2'"
+                          click_script="~/.config/sketchybar/plugins/toggle_hiddenbar.sh"
 #
 # sketchybar -m --add item battery right \
 #               --set battery update_freq=3 \
