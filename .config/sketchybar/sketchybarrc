@@ -334,6 +334,14 @@ sketchybar -m --add item ice_toggle right \
 #                           background.padding_left=5 \
 #                           background.padding_right=0
 
+# updates=on so it still runs while the bar is hidden; the poll catches apps going fullscreen without switching focus
+sketchybar -m --add item fullscreen left \
+              --set fullscreen drawing=off \
+                               updates=on \
+                               update_freq=5 \
+                               script="~/.config/sketchybar/plugins/fullscreen.sh" \
+              --subscribe fullscreen front_app_switched space_change display_change
+
 ############## FINALIZING THE SETUP ##############
 sketchybar --bar topmost=on
 sketchybar -m --update
