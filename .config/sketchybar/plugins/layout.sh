@@ -6,12 +6,14 @@ AEROSPACE="/opt/homebrew/bin/aerospace"
 KARABINER="/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli"
 
 # Any event other than clicking the item (focus/app/space change, mouse leaving
-# the bar) closes the popup. While it is open, a Karabiner rule gated on
-# layout_popup closes it on any key press.
+# the bar) closes the popup. While it is open, popup_watch.js closes it on a
+# click elsewhere and a Karabiner rule gated on layout_popup on any key press.
 popup_open=$(sketchybar --query layout | grep -A1 '"popup"' | grep -q '"on"' && echo 1 || echo 0)
 if [ "$SENDER" = "mouse.clicked" ] && [ "$popup_open" = 0 ]; then
   sketchybar --set layout popup.drawing=on
   "$KARABINER" --set-variables '{"layout_popup":1}'
+  pkill -f popup_watch.js
+  osascript -l JavaScript ~/.config/sketchybar/plugins/popup_watch.js >/dev/null 2>&1 &
 elif [ "$popup_open" = 1 ]; then
   sketchybar --set layout popup.drawing=off
   "$KARABINER" --set-variables '{"layout_popup":0}'

@@ -59,13 +59,12 @@ shift-alt-ctrl-cmd-9 = "move-node-to-workspace 9"
 # Move focused window to next monitor
 shift-alt-ctrl-cmd-m = "move-node-to-monitor --wrap-around next"
 # Layouts (i3-style): e toggles split direction, s stacked, w tabbed.
-# Flatten first so the layout covers the whole workspace, not just the dwindle split the focused window is in.
-# Each also triggers sketchybar's layout indicator
-shift-alt-ctrl-e = ["flatten-workspace-tree", "layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-s = ["flatten-workspace-tree", "layout accordion vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-w = ["flatten-workspace-tree", "layout accordion horizontal", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-f = ["fullscreen", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-space = ["layout floating tiling", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+# set_layout.sh applies them to the whole workspace and updates sketchybar's layout indicator.
+shift-alt-ctrl-e = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh tiles"
+shift-alt-ctrl-s = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh v_accordion"
+shift-alt-ctrl-w = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh h_accordion"
+shift-alt-ctrl-f = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh fullscreen"
+shift-alt-ctrl-space = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh floating"
 
 # New terminal window (reuses the running Alacritty, else launches it)
 shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window || open -na Alacritty"

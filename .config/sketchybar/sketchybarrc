@@ -77,18 +77,17 @@ sketchybar -m --add item layout left \
                            popup.background.corner_radius=6 \
               --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
 
-# name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift) | aerospace command
-# Tiles/accordion flatten first so the layout covers the whole workspace, not one dwindle split
+# key (set_layout.sh argument) | name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift)
 LAYOUTS=(
-  "h_tiles|Tiles H|⌘ E|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout h_tiles"
-  "v_tiles|Tiles V|⌘ E|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout v_tiles"
-  "v_accordion|Stacked|⌘ S|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout v_accordion"
-  "h_accordion|Tabbed|⌘ W|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout h_accordion"
-  "floating|Floating|⌘ Space|layout floating"
-  "fullscreen|Fullscreen|⌘ F|fullscreen"
+  "h_tiles|Tiles H|⌘ E"
+  "v_tiles|Tiles V|⌘ E"
+  "v_accordion|Stacked|⌘ S"
+  "h_accordion|Tabbed|⌘ W"
+  "floating|Floating|⌘ Space"
+  "fullscreen|Fullscreen|⌘ F"
 )
 for entry in "${LAYOUTS[@]}"; do
-  IFS='|' read -r key name binding cmd <<< "$entry"
+  IFS='|' read -r key name binding <<< "$entry"
   sketchybar -m --add item "layout.$key" popup.layout \
                 --set "layout.$key" icon="$name" \
                                     icon.width=110 \
@@ -97,7 +96,7 @@ for entry in "${LAYOUTS[@]}"; do
                                     label.color=0xFF888888 \
                                     label.highlight_color=0xFFA3BE8C \
                                     label.padding_right=10 \
-                                    click_script="/opt/homebrew/bin/aerospace $cmd; sketchybar --trigger layout_change"
+                                    click_script="~/.config/sketchybar/plugins/set_layout.sh $key"
 done
 
 sketchybar -m --add item alacritty_opacity left \
