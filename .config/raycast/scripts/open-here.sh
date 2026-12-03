@@ -19,13 +19,20 @@ AEROSPACE="/opt/homebrew/bin/aerospace"
 app="$1"
 ws=$("$AEROSPACE" list-workspaces --focused)
 
-if ! pgrep -xiq "$app" && [ "$(osascript -e "application \"$app\" is running" 2>/dev/null)" != "true" ]; then
-  open -a "$app" || exit 1
+# App name, or bundle id (from new-window-watcher.swift)
+if [[ $app == *.* ]]; then
+  flag=-b; ref="application id \"$app\""
+else
+  flag=-a; ref="application \"$app\""
+fi
+
+if [ "$(osascript -e "$ref is running" 2>/dev/null)" != "true" ]; then
+  open $flag "$app" || exit 1
   exit 0
 fi
 
 before=$("$AEROSPACE" list-windows --all --format '%{window-id}')
-open -a "$app"
+open $flag "$app"
 sleep 0.3
 osascript -e 'tell application "System Events" to keystroke "n" using command down'
 
