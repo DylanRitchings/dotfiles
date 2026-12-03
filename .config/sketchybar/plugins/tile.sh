@@ -107,21 +107,21 @@ if [ -z "$explicit$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ 
     # redraw everything) when it isn't, e.g. the master closed.
     in_shape && { save; exit 0; }
   elif [ "$(signature | grep -vc "^$master ")" -gt 0 ]; then
-    # New window / zoom: AeroSpace put it next to the focused window, so tuck it
-    # into the stack with at most one move/join, then swap it up to master.
-    # Few small redraws instead of a rebuild; falls back to rebuilding below.
-    parent=$(signature | awk -v id="$master" '$1 == id {print $3}')
-    containers=$(signature | grep -v "^$master " | grep -c " $stack\$")
-    if [ "$n" -ge 3 ] && [ "$parent" = "$main" ]; then
-      if [ "$containers" -gt 0 ]; then
-        # Into the stack from whichever side of it the window landed
-        "$AEROSPACE" move --window-id "$master" --boundaries workspace --boundaries-action fail "$fwd" 2>/dev/null ||
-          "$AEROSPACE" move --window-id "$master" "$back" 2>/dev/null
+    # New window / zoom: AeroSpace put it next to the focused window (in the
+    # stack, or right after the master). Three quick steps instead of a rebuild:
+    # step it out of the stack, swap it into the master slot, push the old
+    # master to the top of the stack. Falls back to rebuilding below.
+    old=${ord[1]}
+    [ "$(signature | awk -v id="$master" '$1 == id {print $3}')" = "$stack" ] && [ "$n" -ge 3 ] &&
+      "$AEROSPACE" move --window-id "$master" "$back"
+    for ((k = 0; k < n; k++)); do "$AEROSPACE" swap --window-id "$master" dfs-prev 2>/dev/null || break; done
+    if [ "$n" -ge 3 ] && [ "$(signature | awk -v id="$old" '$1 == id {print $3}')" = "$main" ]; then
+      if signature | grep -v "^$master \|^$old " | grep -q " $stack\$"; then
+        "$AEROSPACE" move --window-id "$old" "$fwd"
       else
-        "$AEROSPACE" join-with --window-id "$master" "$fwd" 2>/dev/null || "$AEROSPACE" join-with --window-id "$master" "$back"
+        "$AEROSPACE" join-with --window-id "$old" "$fwd"
       fi
     fi
-    for ((k = 0; k < n; k++)); do "$AEROSPACE" swap --window-id "$master" dfs-prev 2>/dev/null || break; done
     if in_shape; then
       "$AEROSPACE" focus --window-id "$master"
       save
