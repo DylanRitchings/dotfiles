@@ -75,8 +75,8 @@ shift-alt-ctrl-space = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_l
 # dwm zoom: focused window becomes master
 shift-alt-ctrl-enter = "exec-and-forget ${HOME}/.config/sketchybar/plugins/tile.sh -m zoom"
 
-# New terminal window (reuses the running Alacritty, else launches it)
-shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window || open -na Alacritty"
+# New terminal window that first picks a gpu tmux session (alacritty-dev from the nix repo's alacritty.nix)
+shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window -e /etc/profiles/per-user/dylan/bin/alacritty-dev pick || open -na Alacritty --args -e /etc/profiles/per-user/dylan/bin/alacritty-dev pick"
 
 # Focus navigation (also steps through stacked/tabbed windows)
 shift-alt-ctrl-h = "focus left"
