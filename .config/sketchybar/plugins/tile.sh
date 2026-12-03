@@ -66,6 +66,14 @@ fi
 cur=($(signature | awk '$2 != "floating" {print $1}'))
 n=${#cur[@]}
 
+# A window missing from the saved order is new: make it master here too, in
+# case the focus hook gets the lock before the window-detected one.
+if [ -z "$master$explicit$rotate" ] && [ -f "$STATE/$ws.order" ]; then
+  for id in "${cur[@]}"; do
+    [[ " $(cat "$STATE/$ws.order") " == *" $id "* ]] || { master=$id; break; }
+  done
+fi
+
 # Master-first order: the saved one (minus closed windows), new windows at the end
 ord=()
 for id in $(cat "$STATE/$ws.order" 2>/dev/null) "${cur[@]}"; do
@@ -76,20 +84,49 @@ if [ -n "$master" ]; then
   for id in "${ord[@]}"; do [ "$id" = "$master" ] || rest+=("$id"); done
   ord=("$master" "${rest[@]}")
 fi
-# A window closing from the stack leaves master/bstack still in shape; only
-# rebuild (and redraw everything) when it isn't, e.g. the master closed.
-if [ -z "$explicit$master$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ "$layout" = bstack ]; }; then
-  [ "$layout" = master ] && main=h_tiles stack=v_tiles || main=v_tiles stack=h_tiles
+[ "$layout" = master ] && main=h_tiles stack=v_tiles fwd=right back=left || main=v_tiles stack=h_tiles fwd=down back=up
+
+# Is master/bstack in shape for $ord: master's parent is the root, the rest share the stack container?
+in_shape() {
+  local sig k want
   sig=$(signature)
-  shape=1
   for ((k = 0; k < n; k++)); do
     want=$stack; { [ "$k" = 0 ] || [ "$n" -le 2 ]; } && want=$main
-    grep -q "^${ord[$k]} [^ ]* $want\$" <<< "$sig" || shape=
+    grep -q "^${ord[$k]} [^ ]* $want\$" <<< "$sig" || return 1
   done
-  if [ -n "$shape" ]; then
-    echo "${ord[*]}" > "$STATE/$ws.order"
-    echo "$sig" > "$STATE/$ws.sig"
-    exit 0
+}
+save() {
+  echo "$layout" > "$STATE/$ws.layout"
+  echo "${ord[*]}" > "$STATE/$ws.order"
+  signature > "$STATE/$ws.sig"
+}
+
+if [ -z "$explicit$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ "$layout" = bstack ]; }; then
+  if [ -z "$master" ]; then
+    # A window closing from the stack leaves it in shape; only rebuild (and
+    # redraw everything) when it isn't, e.g. the master closed.
+    in_shape && { save; exit 0; }
+  elif [ "$(signature | grep -vc "^$master ")" -gt 0 ]; then
+    # New window / zoom: AeroSpace put it next to the focused window, so tuck it
+    # into the stack with at most one move/join, then swap it up to master.
+    # Few small redraws instead of a rebuild; falls back to rebuilding below.
+    parent=$(signature | awk -v id="$master" '$1 == id {print $3}')
+    containers=$(signature | grep -v "^$master " | grep -c " $stack\$")
+    if [ "$n" -ge 3 ] && [ "$parent" = "$main" ]; then
+      if [ "$containers" -gt 0 ]; then
+        # Into the stack from whichever side of it the window landed
+        "$AEROSPACE" move --window-id "$master" --boundaries workspace --boundaries-action fail "$fwd" 2>/dev/null ||
+          "$AEROSPACE" move --window-id "$master" "$back" 2>/dev/null
+      else
+        "$AEROSPACE" join-with --window-id "$master" "$fwd" 2>/dev/null || "$AEROSPACE" join-with --window-id "$master" "$back"
+      fi
+    fi
+    for ((k = 0; k < n; k++)); do "$AEROSPACE" swap --window-id "$master" dfs-prev 2>/dev/null || break; done
+    if in_shape; then
+      "$AEROSPACE" focus --window-id "$master"
+      save
+      exit 0
+    fi
   fi
 fi
 
@@ -115,6 +152,8 @@ if [ "$n" -gt 1 ] && [ -n "$rotate" ]; then
 fi
 
 if [ "$n" -gt 0 ]; then
+  # Full rebuilds are the flickery path; log them to see when the fast paths miss
+  echo "$(date +%T) ws$ws $layout n=$n master=$master rotate=$rotate explicit=$explicit" >> "$STATE/rebuild.log"
   case $layout in
     bstack|grid|rows) root=v_tiles back=up fwd=down ;;
     monocle) root=h_accordion back=left fwd=right ;;
