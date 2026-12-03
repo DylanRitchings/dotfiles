@@ -20,6 +20,8 @@ after-startup-command = ['exec-and-forget ${HOME}/.config/aerospace/bsp_tiling.s
 
 exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
+on-focus-changed = ['exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change']
+
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]
 if.app-id = 'com.apple.systempreferences'
@@ -57,12 +59,13 @@ shift-alt-ctrl-cmd-9 = "move-node-to-workspace 9"
 # Move focused window to next monitor
 shift-alt-ctrl-cmd-m = "move-node-to-monitor --wrap-around next"
 # Layouts (i3-style): e/g toggle split direction, s stacked, w tabbed
-shift-alt-ctrl-g = "layout tiles horizontal vertical"
-shift-alt-ctrl-e = "layout tiles horizontal vertical"
-shift-alt-ctrl-s = "layout accordion vertical"
-shift-alt-ctrl-w = "layout accordion horizontal"
-shift-alt-ctrl-f = "fullscreen"
-shift-alt-ctrl-space = "layout floating tiling"
+# Each also triggers sketchybar's layout indicator
+shift-alt-ctrl-g = ["layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-e = ["layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-s = ["layout accordion vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-w = ["layout accordion horizontal", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-f = ["fullscreen", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-space = ["layout floating tiling", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
 
 # New terminal window (reuses the running Alacritty, else launches it)
 shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window || open -na Alacritty"

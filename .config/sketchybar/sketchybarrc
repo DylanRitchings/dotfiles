@@ -60,6 +60,45 @@ do
                               # --subscribe space.$sid mouse.entered mouse.exited space_windows_change
 done
 
+############## LAYOUT ##############
+
+# Fired by the aerospace layout bindings and on-focus-changed
+sketchybar -m --add event layout_change
+
+sketchybar -m --add item layout left \
+              --set layout icon.drawing=off \
+                           label.padding_left=8 \
+                           label.padding_right=8 \
+                           script="~/.config/sketchybar/plugins/layout.sh" \
+                           popup.align=left \
+                           popup.background.color=0xFF1A1A1A \
+                           popup.background.border_color=0xFF444444 \
+                           popup.background.border_width=1 \
+                           popup.background.corner_radius=6 \
+              --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
+
+# name | binding (Hyper = right cmd = ctrl+opt+shift) | aerospace command
+LAYOUTS=(
+  "h_tiles|Tiles H|⌃⌥⇧ G / E|layout h_tiles"
+  "v_tiles|Tiles V|⌃⌥⇧ G / E|layout v_tiles"
+  "v_accordion|Stacked|⌃⌥⇧ S|layout v_accordion"
+  "h_accordion|Tabbed|⌃⌥⇧ W|layout h_accordion"
+  "floating|Floating|⌃⌥⇧ Space|layout floating"
+  "fullscreen|Fullscreen|⌃⌥⇧ F|fullscreen"
+)
+for entry in "${LAYOUTS[@]}"; do
+  IFS='|' read -r key name binding cmd <<< "$entry"
+  sketchybar -m --add item "layout.$key" popup.layout \
+                --set "layout.$key" icon="$name" \
+                                    icon.width=110 \
+                                    icon.padding_left=10 \
+                                    label="$binding" \
+                                    label.color=0xFF888888 \
+                                    label.highlight_color=0xFFA3BE8C \
+                                    label.padding_right=10 \
+                                    click_script="/opt/homebrew/bin/aerospace $cmd; sketchybar --set layout popup.drawing=off --trigger layout_change"
+done
+
 ############## RIGHT ITEMS ##############
 
 # sketchybar -m --add item power_logo right \
