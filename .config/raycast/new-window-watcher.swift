@@ -20,7 +20,16 @@ func run(_ args: [String]) -> String {
         .trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
+// Activations and decisions, for debugging
+let logURL = URL(fileURLWithPath: "/tmp/new-window-watcher.log")
+func log(_ s: String) {
+    let line = Data("\(Date()) \(s)\n".utf8)
+    if let h = try? FileHandle(forWritingTo: logURL) { h.seekToEndOfFile(); h.write(line); try? h.close() }
+    else { try? line.write(to: logURL) }
+}
+
 var launchedFrom: String? // workspace focused when Raycast came to the front
+var lastApp: String?      // app in front before Raycast; it getting focus back just means Raycast closed
 
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
@@ -30,16 +39,21 @@ NSWorkspace.shared.notificationCenter.addObserver(
 ) { note in
     guard let activated = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
           let id = activated.bundleIdentifier else { return }
+    log("activated \(id) launchedFrom=\(launchedFrom ?? "-") lastApp=\(lastApp ?? "-")")
     if id == "com.raycast.macos" {
         launchedFrom = run([aerospace, "list-workspaces", "--focused"])
         return
     }
-    guard let ws = launchedFrom else { return }
+    let previous = lastApp
+    lastApp = id
+    guard let ws = launchedFrom, id != previous else { launchedFrom = nil; return }
     launchedFrom = nil
     // Nothing to fix if the app already has a window here, or none anywhere (a fresh launch opens here)
     let here = run([aerospace, "list-windows", "--workspace", ws, "--app-bundle-id", id, "--count"])
-    let all = run([aerospace, "list-windows", "--all", "--app-bundle-id", id, "--count"])
-    guard here == "0", all != "0" else { return }
+    let all = Int(run([aerospace, "list-windows", "--monitor", "all", "--app-bundle-id", id, "--count"])) ?? 0
+    log("  ws=\(ws) here=\(here) all=\(all)")
+    guard here == "0", all > 0 else { return }
+    log("  opening new window on \(ws)")
     DispatchQueue.global().async {
         run([aerospace, "workspace", ws])
         run([openHere, id])
