@@ -1,11 +1,15 @@
 #!/bin/bash
 # dwm-style layouts for AeroSpace, applied to the focused workspace.
-# Usage: tile.sh [-l layout] [-m window-id|zoom]
+# Usage: tile.sh [-l layout] [-m window-id|zoom] [-r next|prev] [-s ±pixels]
 #   -l  master bstack centered grid deck spiral columns rows monocle stacked
 #       (omitted: the workspace's current layout, default master)
 #   -m  make that window (zoom: the focused one) the master
+#   -r  rotate the window order so the next/previous window becomes master
+#   -s  resize the master window (width or height, whichever splits it off)
 # Runs on every focus change and new window; does nothing while the tree still
 # matches what it last built, so it only rebuilds after windows open/close/move.
+# The master-first window order is kept per workspace in $STATE/<ws>.order.
+# ponytail: a rebuild resets split sizes, so -s is lost when windows open/close
 
 AEROSPACE="/opt/homebrew/bin/aerospace"
 STATE="/tmp/aerospace-tile-$USER"
@@ -15,14 +19,25 @@ mkdir -p "$STATE"
 # can't interleave with another.
 [ -n "$TILE_LOCKED" ] || TILE_LOCKED=1 exec /usr/bin/lockf -k -t 5 "$STATE/lock" "$0" "$@"
 
-while getopts "l:m:" opt; do
+while getopts "l:m:r:s:" opt; do
   case $opt in
     l) layout=$OPTARG ;;
     m) master=$OPTARG ;;
+    r) rotate=$OPTARG ;;
+    s) size=$OPTARG ;;
   esac
 done
 
 ws=$("$AEROSPACE" list-workspaces --focused)
+
+if [ -n "$size" ]; then
+  # First window of the saved order that is still tiled on this workspace
+  tiled=$("$AEROSPACE" list-windows --workspace focused --format '%{window-id} %{window-layout}' | awk '$2 != "floating" {print $1}')
+  for id in $(cat "$STATE/$ws.order" 2>/dev/null) $tiled; do
+    grep -qx "$id" <<< "$tiled" && exec "$AEROSPACE" resize --window-id "$id" smart "$size"
+  done
+  exit 0
+fi
 explicit=$layout
 [ -n "$layout" ] || layout=$(cat "$STATE/$ws.layout" 2>/dev/null)
 [ -n "$layout" ] || layout=master
@@ -37,7 +52,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 [ "$("$AEROSPACE" list-windows --focused --format '%{window-is-fullscreen}' 2>/dev/null)" = "true" ] && exit 0
-if [ -z "$explicit" ] && [ -z "$master" ] && [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ]; then
+if [ -z "$explicit$master$rotate" ] && [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ]; then
   exit 0
 fi
 
@@ -50,6 +65,23 @@ fi
 
 cur=($(signature | awk '$2 != "floating" {print $1}'))
 n=${#cur[@]}
+
+# Master-first order: the saved one (minus closed windows), new windows at the end
+ord=()
+for id in $(cat "$STATE/$ws.order" 2>/dev/null) "${cur[@]}"; do
+  [[ " ${cur[*]} " == *" $id "* && " ${ord[*]} " != *" $id "* ]] && ord+=("$id")
+done
+if [ -n "$master" ]; then
+  rest=()
+  for id in "${ord[@]}"; do [ "$id" = "$master" ] || rest+=("$id"); done
+  ord=("$master" "${rest[@]}")
+fi
+if [ "$n" -gt 1 ]; then
+  case $rotate in
+    next) ord=("${ord[@]:1}" "${ord[0]}") ;;
+    prev) ord=("${ord[n - 1]}" "${ord[@]:0:n-1}") ;;
+  esac
+fi
 
 if [ "$n" -gt 0 ]; then
   case $layout in
@@ -81,11 +113,7 @@ if [ "$n" -gt 0 ]; then
     for ((k = s + 2; k <= e; k++)); do "$AEROSPACE" move --window-id "${cur[$k]}" "$back"; done
   }
 
-  if [ -n "$master" ]; then
-    rest=()
-    for id in "${cur[@]}"; do [ "$id" = "$master" ] || rest+=("$id"); done
-    reorder "$master" "${rest[@]}"
-  fi
+  reorder "${ord[@]}"
 
   [ "$layout" = "centered" ] && [ "$n" -le 2 ] && layout=master
   case $layout in
@@ -117,5 +145,8 @@ if [ "$n" -gt 0 ]; then
   esac
 fi
 
+[ -n "$rotate" ] && [ "$n" -gt 0 ] && "$AEROSPACE" focus --window-id "${ord[0]}"
+
 echo "$layout" > "$STATE/$ws.layout"
+echo "${ord[*]}" > "$STATE/$ws.order"
 signature > "$STATE/$ws.sig"
