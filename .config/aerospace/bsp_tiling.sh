@@ -1,43 +1,18 @@
 #!/bin/bash
+# Dwindle tiling: once a workspace has 3+ windows, each new window is joined with
+# the window it opened beside, so splits alternate direction and fill corners.
+# Started from after-startup-command; restarting it replaces the old instance.
 
-# Kill any existing instance of the script
-pkill -f "$(basename "$0")" 2>/dev/null
+pgrep -f "aerospace subscribe window-detected" >/dev/null && pkill -f "aerospace subscribe window-detected"
 
-# Initialize previous window count
-previous_window_count=$(aerospace list-windows --workspace focused --count)
-
-# Arrange windows dynamically
-arrange_windows() {
-    # Get current window count
-    current_window_count=$(aerospace list-windows --workspace focused --count)
-
-    if [ "$current_window_count" -gt "$previous_window_count" ]; then
-        # Get the number of windows in the focused workspace
-        workspace_window_count=$(aerospace list-windows --workspace focused --count)
-
-        if [ "$workspace_window_count" -eq 1 ]; then
-            # If only one window, split horizontally
-            if aerospace flatten-workspace-tree && aerospace split horizontal; then
-                echo "New window split horizontally"
-            else
-                echo "Error: Could not split horizontally"
-            fi
-        else
-            # Otherwise, split with opposite orientation
-            if aerospace split opposite; then
-                echo "New window split with opposite orientation"
-            else
-                echo "Error: Could not split with opposite orientation"
-            fi
-        fi
-    fi
-
-    # Update previous window count
-    previous_window_count=$current_window_count
-}
-
-# Main loop to arrange windows dynamically
-while true; do
-    arrange_windows
-    sleep 0.05 # Set polling interval; default 50ms
+aerospace subscribe window-detected --no-send-initial | while read -r event; do
+  [[ $event =~ \"windowId\":([0-9]+) ]] || continue
+  id=${BASH_REMATCH[1]}
+  info=$(aerospace list-windows --all --format '%{window-id}|%{workspace}|%{window-parent-container-layout}' | grep "^$id|")
+  IFS='|' read -r _ ws layout <<<"$info"
+  [ -n "$ws" ] && [ "$(aerospace list-windows --workspace "$ws" --count)" -gt 2 ] || continue
+  case $layout in
+    h_tiles) aerospace join-with --window-id "$id" left ;;
+    v_tiles) aerospace join-with --window-id "$id" up ;;
+  esac
 done

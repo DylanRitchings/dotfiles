@@ -16,7 +16,9 @@ default-root-container-orientation = "auto"
 
 persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
-exec-on-workspace-change = ['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
+after-startup-command = ['exec-and-forget ${HOME}/.config/aerospace/bsp_tiling.sh']
+
+exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]
