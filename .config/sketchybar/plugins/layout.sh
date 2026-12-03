@@ -22,10 +22,11 @@ fi
 
 read -r current fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
 [ "$fs" = "true" ] && current=fullscreen
+# Stack windows sit in a v_tiles column of the master/stack layout
+[ "$current" = "v_tiles" ] && current=h_tiles
 
 case "$current" in
-  h_tiles) name="Tiles H" ;;
-  v_tiles) name="Tiles V" ;;
+  h_tiles) name="Master" ;;
   v_accordion) name="Stacked" ;;
   h_accordion) name="Tabbed" ;;
   floating) name="Floating" ;;
@@ -34,7 +35,7 @@ case "$current" in
 esac
 
 args=(--set layout label="$name")
-for key in h_tiles v_tiles v_accordion h_accordion floating fullscreen; do
+for key in h_tiles v_accordion h_accordion floating fullscreen; do
   if [ "$key" = "$current" ]; then
     args+=(--set "layout.$key" icon.highlight=on label.highlight=on)
   else

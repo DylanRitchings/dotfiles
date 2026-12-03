@@ -1,1 +1,1 @@
-cmd - q : aerospace exec-and-forget /bin/bash -c "ws=$(aerospace list-workspaces --focused); aerospace close; aerospace workspace \"$ws\""
+lcmd - q : ~/.config/skhd/quit_app.sh

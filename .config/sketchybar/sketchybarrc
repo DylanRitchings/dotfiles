@@ -79,8 +79,7 @@ sketchybar -m --add item layout left \
 
 # key (set_layout.sh argument) | name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift)
 LAYOUTS=(
-  "h_tiles|Tiles H|⌘ E"
-  "v_tiles|Tiles V|⌘ E"
+  "h_tiles|Master|⌘ E"
   "v_accordion|Stacked|⌘ S"
   "h_accordion|Tabbed|⌘ W"
   "floating|Floating|⌘ Space"
