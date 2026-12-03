@@ -342,13 +342,13 @@ sketchybar -m --add item fullscreen left \
                                script="~/.config/sketchybar/plugins/fullscreen.sh" \
               --subscribe fullscreen front_app_switched space_change display_change
 
-# Clicking empty bar space orders the black bar window above the item windows,
-# hiding every item. Re-applying topmost re-stacks them once the mouse leaves.
+# Clicking empty bar space hides every item behind the bar background; restack.sh
+# fixes it once the mouse leaves.
 # ponytail: fixes on mouse exit, not on the click itself; sketchybar has no bar-click event
 sketchybar -m --add item bar_restack left \
               --set bar_restack drawing=off \
                                 updates=on \
-                                script="sketchybar --bar topmost=on" \
+                                script="~/.config/sketchybar/plugins/restack.sh" \
               --subscribe bar_restack mouse.exited.global
 
 ############## FINALIZING THE SETUP ##############

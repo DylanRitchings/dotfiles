@@ -19,8 +19,7 @@ return (winY is less than or equal to 0) and (winH is greater than or equal to s
 EOF
 )
 
-if [ "$full" = "true" ]; then
-  sketchybar --bar hidden=on
-else
-  sketchybar --bar hidden=off
-fi
+want=off
+[ "$full" = "true" ] && want=on
+# Only touch the bar on a change; re-sending hidden every poll redraws it.
+sketchybar --query bar | grep -q "\"hidden\": \"$want\"" || sketchybar --bar hidden=$want
