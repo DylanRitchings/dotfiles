@@ -1,12 +1,14 @@
 // Raycast opening an app that already has windows on another workspace makes
 // AeroSpace jump there. Instead, go back to the workspace Raycast was opened
-// from and open a new window of the app there (scripts/open-here.sh).
+// from and open a new window of the app there by clicking its File > New Window
+// menu item (new-window.applescript), which doesn't activate the app, so the
+// window opens on that workspace with a single jump back.
 // Started from aerospace.toml after-startup-command.
 // ponytail: any Raycast action that focuses an app counts, so Raycast's "switch to window" also opens a new window
 import AppKit
 
 let aerospace = "/opt/homebrew/bin/aerospace"
-let openHere = NSString("~/dev/repos/dotfiles/.config/raycast/scripts/open-here.sh").expandingTildeInPath
+let newWindow = NSString("~/dev/repos/dotfiles/.config/raycast/new-window.applescript").expandingTildeInPath
 
 @discardableResult
 func run(_ args: [String]) -> String {
@@ -71,10 +73,17 @@ NSWorkspace.shared.notificationCenter.addObserver(
     let all = Int(run([aerospace, "list-windows", "--monitor", "all", "--app-bundle-id", id, "--count"])) ?? 0
     log("  ws=\(ws) here=\(here) all=\(all)")
     guard here == "0", all > 0 else { return }
-    log("  opening new window on \(ws)")
     DispatchQueue.global().async {
         run([aerospace, "workspace", ws])
-        run([openHere, id])
+        let item = run(["/usr/bin/osascript", newWindow, id])
+        log("  clicked '\(item)' for \(ws)")
+        // No New Window menu item: let the app have focus where it is, as Raycast intended
+        guard !item.isEmpty else { run(["/usr/bin/open", "-b", id]); return }
+        for _ in 0..<20 {
+            let win = run([aerospace, "list-windows", "--workspace", ws, "--app-bundle-id", id, "--format", "%{window-id}"])
+            if let w = win.split(separator: "\n").first { run([aerospace, "focus", "--window-id", String(w)]); return }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
     }
 }
 
