@@ -78,11 +78,12 @@ sketchybar -m --add item layout left \
               --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
 
 # name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift) | aerospace command
+# Tiles/accordion flatten first so the layout covers the whole workspace, not one dwindle split
 LAYOUTS=(
-  "h_tiles|Tiles H|⌘ G / E|layout h_tiles"
-  "v_tiles|Tiles V|⌘ G / E|layout v_tiles"
-  "v_accordion|Stacked|⌘ S|layout v_accordion"
-  "h_accordion|Tabbed|⌘ W|layout h_accordion"
+  "h_tiles|Tiles H|⌘ E|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout h_tiles"
+  "v_tiles|Tiles V|⌘ E|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout v_tiles"
+  "v_accordion|Stacked|⌘ S|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout v_accordion"
+  "h_accordion|Tabbed|⌘ W|flatten-workspace-tree; /opt/homebrew/bin/aerospace layout h_accordion"
   "floating|Floating|⌘ Space|layout floating"
   "fullscreen|Fullscreen|⌘ F|fullscreen"
 )
@@ -98,6 +99,12 @@ for entry in "${LAYOUTS[@]}"; do
                                     label.padding_right=10 \
                                     click_script="/opt/homebrew/bin/aerospace $cmd; sketchybar --set layout popup.drawing=off --trigger layout_change"
 done
+
+sketchybar -m --add item alacritty_opacity left \
+              --set alacritty_opacity drawing=off \
+                                      updates=on \
+                                      script="~/.config/sketchybar/plugins/alacritty_opacity.sh" \
+              --subscribe alacritty_opacity layout_change space_change
 
 ############## RIGHT ITEMS ##############
 

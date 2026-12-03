@@ -58,12 +58,12 @@ shift-alt-ctrl-cmd-9 = "move-node-to-workspace 9"
 
 # Move focused window to next monitor
 shift-alt-ctrl-cmd-m = "move-node-to-monitor --wrap-around next"
-# Layouts (i3-style): e/g toggle split direction, s stacked, w tabbed
+# Layouts (i3-style): e toggles split direction, s stacked, w tabbed.
+# Flatten first so the layout covers the whole workspace, not just the dwindle split the focused window is in.
 # Each also triggers sketchybar's layout indicator
-shift-alt-ctrl-g = ["layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-e = ["layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-s = ["layout accordion vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
-shift-alt-ctrl-w = ["layout accordion horizontal", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-e = ["flatten-workspace-tree", "layout tiles horizontal vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-s = ["flatten-workspace-tree", "layout accordion vertical", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
+shift-alt-ctrl-w = ["flatten-workspace-tree", "layout accordion horizontal", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
 shift-alt-ctrl-f = ["fullscreen", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
 shift-alt-ctrl-space = ["layout floating tiling", "exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change"]
 
