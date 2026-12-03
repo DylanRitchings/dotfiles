@@ -32,7 +32,7 @@ func log(_ s: String) {
 
 // The Raycast hotkey shows its bar without activating Raycast, so watch for the
 // bar's window instead (a Raycast-owned window above layer 0).
-// ponytail: 100ms poll of the window list; an Accessibility observer on Raycast would avoid it
+// ponytail: 250ms poll of the window list (~0.3% CPU compiled); an Accessibility observer on Raycast would avoid it
 func raycastBarVisible() -> Bool {
     guard let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return false }
     return list.contains { ($0[kCGWindowOwnerName as String] as? String) == "Raycast" && ($0[kCGWindowLayer as String] as? Int ?? 0) > 0 }
@@ -46,7 +46,7 @@ var barClosedAt = Date.distantPast
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 
-Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
+Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
     let visible = raycastBarVisible()
     if visible && !barOpen {
         launchedFrom = run([aerospace, "list-workspaces", "--focused"])
