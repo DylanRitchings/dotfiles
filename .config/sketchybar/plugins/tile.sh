@@ -85,24 +85,24 @@ fi
 
 if [ "$n" -gt 0 ]; then
   case $layout in
-    bstack|grid|rows) root=v_tiles back=up ;;
-    monocle) root=h_accordion back=left ;;
-    stacked) root=v_accordion back=up ;;
-    *) root=h_tiles back=left ;;
+    bstack|grid|rows) root=v_tiles back=up fwd=down ;;
+    monocle) root=h_accordion back=left fwd=right ;;
+    stacked) root=v_accordion back=up fwd=down ;;
+    *) root=h_tiles back=left fwd=right ;;
   esac
   "$AEROSPACE" flatten-workspace-tree
   "$AEROSPACE" layout --window-id "${cur[0]}" "$root" &>/dev/null
 
-  # Reorder the flat row to the given window ids by bubbling each into place
+  # Put the flat row in the given order. list-windows isn't in tree order, so
+  # push each window to the far end in turn rather than trusting positions.
   reorder() {
-    local want=("$@") i p t
-    for ((i = 0; i < n; i++)); do
-      for ((p = i; p < n; p++)); do [ "${cur[$p]}" = "${want[$i]}" ] && break; done
-      for (( ; p > i; p--)); do
-        "$AEROSPACE" move --window-id "${cur[$p]}" "$back"
-        t=${cur[$p]}; cur[$p]=${cur[$p - 1]}; cur[$p - 1]=$t
+    local id k
+    for id in "$@"; do
+      for ((k = 0; k < n; k++)); do
+        "$AEROSPACE" move --window-id "$id" --boundaries workspace --boundaries-action fail "$fwd" 2>/dev/null || break
       done
     done
+    cur=("$@")
   }
 
   # Wrap cur[s..e] in a container (opposite orientation of the root)
@@ -130,6 +130,8 @@ if [ "$n" -gt 0 ]; then
       reorder "${left[@]}" "${cur[0]}" "${right[@]}"
       group $((${#left[@]} + 1)) $((n - 1))
       group 0 $((${#left[@]} - 1))
+      # Three equal columns otherwise; widen the master (~half of a 1512px screen)
+      "$AEROSPACE" resize --window-id "${ord[0]}" smart +250
       ;;
     grid)
       for ((cols = 1; cols * cols < n; cols++)); do :; done
