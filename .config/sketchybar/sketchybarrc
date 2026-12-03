@@ -77,14 +77,14 @@ sketchybar -m --add item layout left \
                            popup.background.corner_radius=6 \
               --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
 
-# name | binding (Hyper = right cmd = ctrl+opt+shift) | aerospace command
+# name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift) | aerospace command
 LAYOUTS=(
-  "h_tiles|Tiles H|⌃⌥⇧ G / E|layout h_tiles"
-  "v_tiles|Tiles V|⌃⌥⇧ G / E|layout v_tiles"
-  "v_accordion|Stacked|⌃⌥⇧ S|layout v_accordion"
-  "h_accordion|Tabbed|⌃⌥⇧ W|layout h_accordion"
-  "floating|Floating|⌃⌥⇧ Space|layout floating"
-  "fullscreen|Fullscreen|⌃⌥⇧ F|fullscreen"
+  "h_tiles|Tiles H|⌘ G / E|layout h_tiles"
+  "v_tiles|Tiles V|⌘ G / E|layout v_tiles"
+  "v_accordion|Stacked|⌘ S|layout v_accordion"
+  "h_accordion|Tabbed|⌘ W|layout h_accordion"
+  "floating|Floating|⌘ Space|layout floating"
+  "fullscreen|Fullscreen|⌘ F|fullscreen"
 )
 for entry in "${LAYOUTS[@]}"; do
   IFS='|' read -r key name binding cmd <<< "$entry"
