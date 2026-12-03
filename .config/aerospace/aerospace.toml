@@ -79,6 +79,8 @@ shift-alt-ctrl-v = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layou
 shift-alt-ctrl-x = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh rows"
 shift-alt-ctrl-w = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh monocle"
 shift-alt-ctrl-s = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh stacked"
+# Flip the current layout between its horizontal and vertical versions (master/bstack, columns/rows, ...)
+shift-alt-ctrl-o = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh flip"
 shift-alt-ctrl-f = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh fullscreen"
 shift-alt-ctrl-space = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh floating"
 # dwm zoom: focused window becomes master

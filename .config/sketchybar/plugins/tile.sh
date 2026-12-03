@@ -1,7 +1,7 @@
 #!/bin/bash
 # dwm-style layouts for AeroSpace, applied to the focused workspace.
 # Usage: tile.sh [-l layout] [-m window-id|zoom] [-r next|prev] [-s ±pixels]
-#   -l  master bstack centered grid deck spiral columns rows monocle stacked
+#   -l  master bstack centered grid deck spiral vspiral columns rows monocle stacked
 #       (omitted: the workspace's current layout, default spiral)
 #   -m  make that window (zoom: the focused one) the master
 #   -r  rotate the window order so the next/previous window becomes master
@@ -171,7 +171,7 @@ if [ "$n" -gt 0 ]; then
   # Full rebuilds are the flickery path; log them to see when the fast paths miss
   echo "$(date +%T) ws$ws $layout n=$n master=$master rotate=$rotate explicit=$explicit" >> "$STATE/rebuild.log"
   case $layout in
-    bstack|grid|rows) root=v_tiles back=up fwd=down ;;
+    bstack|grid|rows|vspiral) root=v_tiles back=up fwd=down ;;
     monocle) root=h_accordion back=left fwd=right ;;
     stacked) root=v_accordion back=up fwd=down ;;
     *) root=h_tiles back=left fwd=right ;;
@@ -228,9 +228,10 @@ if [ "$n" -gt 0 ]; then
         group "$s" "$e"
       done
       ;;
-    spiral)
+    spiral|vspiral)
       # each window splits what is left with the next one, alternating direction
-      for ((k = n - 2; k >= 1; k--)); do "$AEROSPACE" join-with --window-id "${cur[$k]}" right; done
+      # (vspiral starts with a top/bottom split)
+      for ((k = n - 2; k >= 1; k--)); do "$AEROSPACE" join-with --window-id "${cur[$k]}" "$fwd"; done
       ;;
   esac
 fi

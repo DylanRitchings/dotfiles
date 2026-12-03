@@ -35,6 +35,7 @@ case "$current" in
   grid) name="Grid" ;;
   deck) name="Deck" ;;
   spiral) name="Spiral" ;;
+  vspiral) name="Spiral V"; current=spiral ;; # highlights the Spiral row
   columns) name="Columns" ;;
   rows) name="Rows" ;;
   monocle) name="Monocle" ;;

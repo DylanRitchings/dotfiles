@@ -97,13 +97,43 @@ for entry in "${LAYOUTS[@]}"; do
   IFS='|' read -r key name binding <<< "$entry"
   sketchybar -m --add item "layout.$key" popup.layout \
                 --set "layout.$key" icon="$name" \
-                                    icon.width=110 \
+                                    icon.width=140 \
                                     icon.padding_left=10 \
                                     label="$binding" \
                                     label.color=0xFF888888 \
                                     label.highlight_color=0xFFA3BE8C \
                                     label.padding_right=10 \
                                     click_script="~/.config/sketchybar/plugins/set_layout.sh $key"
+done
+
+# Other bindings, for reference (L⌘ = left cmd). Flip is clickable too.
+KEYS_REF=(
+  "flip|Flip H / V|⌘ O"
+  "-|Next / prev window|⌘ J / K"
+  "-|Master size|⌘ H / L"
+  "-|Zoom to master|⌘ ↩"
+  "-|Move window|⌘ L⌘ HJKL"
+  "-|Workspace|⌘ 1–9"
+  "-|Move + follow|⌘ L⌘ 1–9"
+  "-|Next monitor|⌘ L⌘ M"
+  "-|Terminal|⌘ T"
+  "-|Quit app|L⌘ Q"
+)
+sketchybar -m --add item layout.keys popup.layout \
+              --set layout.keys icon="Keys" icon.color=0xFF666666 icon.padding_left=10 \
+                                label.drawing=off
+for entry in "${KEYS_REF[@]}"; do
+  IFS='|' read -r key name binding <<< "$entry"
+  item="layout.ref.${name//[^a-zA-Z]/}"
+  sketchybar -m --add item "$item" popup.layout \
+                --set "$item" icon="$name" \
+                              icon.width=140 \
+                              icon.padding_left=10 \
+                              icon.color=0xFFAAAAAA \
+                              label="$binding" \
+                              label.color=0xFF888888 \
+                              label.padding_right=10
+  [ "$key" = "-" ] || sketchybar -m --set "$item" click_script="~/.config/sketchybar/plugins/set_layout.sh $key"
 done
 
 sketchybar -m --add item alacritty_opacity left \
