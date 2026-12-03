@@ -64,6 +64,9 @@ shift-alt-ctrl-w = "layout accordion horizontal"
 shift-alt-ctrl-f = "fullscreen"
 shift-alt-ctrl-space = "layout floating tiling"
 
+# New terminal window (reuses the running Alacritty, else launches it)
+shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window || open -na Alacritty"
+
 # Focus navigation (also steps through stacked/tabbed windows)
 shift-alt-ctrl-h = "focus left"
 shift-alt-ctrl-l = "focus right"
