@@ -124,6 +124,22 @@ if [ -z "$explicit$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ 
     fi
     if in_shape; then
       "$AEROSPACE" focus --window-id "$master"
+      # Where the old master and the stack end up depends on where AeroSpace
+      # inserted the window, so read the real order off the screen: master,
+      # then the stack top-to-bottom (left-to-right for bstack).
+      ord=($(osascript -l JavaScript - "$layout" "${ord[@]}" <<'JS'
+ObjC.import('CoreGraphics');
+function run(argv) {
+  const bstack = argv[0] === 'bstack', ids = argv.slice(1).map(Number);
+  const list = ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)).js;
+  const pos = {};
+  list.forEach(w => { w = w.js; const id = w.kCGWindowNumber.js; if (ids.includes(id)) pos[id] = w.kCGWindowBounds.js; });
+  if (ids.some(id => !pos[id])) return ids.join(' ');
+  const key = id => bstack ? [pos[id].Y.js, pos[id].X.js] : [pos[id].X.js, pos[id].Y.js];
+  return ids.slice().sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1]).join(' ');
+}
+JS
+))
       save
       exit 0
     fi
