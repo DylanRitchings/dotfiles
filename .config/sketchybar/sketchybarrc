@@ -97,7 +97,7 @@ for entry in "${LAYOUTS[@]}"; do
                                     label.color=0xFF888888 \
                                     label.highlight_color=0xFFA3BE8C \
                                     label.padding_right=10 \
-                                    click_script="/opt/homebrew/bin/aerospace $cmd; sketchybar --set layout popup.drawing=off --trigger layout_change"
+                                    click_script="/opt/homebrew/bin/aerospace $cmd; sketchybar --trigger layout_change"
 done
 
 sketchybar -m --add item alacritty_opacity left \

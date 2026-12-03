@@ -3,11 +3,20 @@
 # Popup items are named layout.<key>; their click_script runs the aerospace command.
 
 AEROSPACE="/opt/homebrew/bin/aerospace"
+KARABINER="/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli"
 
-case "$SENDER" in
-  mouse.clicked) sketchybar --set layout popup.drawing=toggle ;;
-  mouse.exited.global) sketchybar --set layout popup.drawing=off; exit 0 ;;
-esac
+# Any event other than clicking the item (focus/app/space change, mouse leaving
+# the bar) closes the popup. While it is open, a Karabiner rule gated on
+# layout_popup closes it on any key press.
+popup_open=$(sketchybar --query layout | grep -A1 '"popup"' | grep -q '"on"' && echo 1 || echo 0)
+if [ "$SENDER" = "mouse.clicked" ] && [ "$popup_open" = 0 ]; then
+  sketchybar --set layout popup.drawing=on
+  "$KARABINER" --set-variables '{"layout_popup":1}'
+elif [ "$popup_open" = 1 ]; then
+  sketchybar --set layout popup.drawing=off
+  "$KARABINER" --set-variables '{"layout_popup":0}'
+fi
+[ "$SENDER" = "mouse.exited.global" ] && exit 0
 
 read -r current fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
 [ "$fs" = "true" ] && current=fullscreen

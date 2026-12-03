@@ -88,6 +88,29 @@
                                 "type": "basic"
                             }
                         ]
+                    },
+                    {
+                        "description": "Any key closes the sketchybar layout popup (layout_popup set by sketchybar/plugins/layout.sh)",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "name": "layout_popup",
+                                        "type": "variable_if",
+                                        "value": 1
+                                    }
+                                ],
+                                "from": {
+                                    "any": "key_code",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "to": [
+                                    { "set_variable": { "name": "layout_popup", "value": 0 } },
+                                    { "shell_command": "/run/current-system/sw/bin/sketchybar --set layout popup.drawing=off" }
+                                ],
+                                "type": "basic"
+                            }
+                        ]
                     }
                 ]
             },
