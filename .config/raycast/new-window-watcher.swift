@@ -28,25 +28,43 @@ func log(_ s: String) {
     else { try? line.write(to: logURL) }
 }
 
-var launchedFrom: String? // workspace focused when Raycast came to the front
-var lastApp: String?      // app in front before Raycast; it getting focus back just means Raycast closed
+// The Raycast hotkey shows its bar without activating Raycast, so watch for the
+// bar's window instead (a Raycast-owned window above layer 0).
+// ponytail: 100ms poll of the window list; an Accessibility observer on Raycast would avoid it
+func raycastBarVisible() -> Bool {
+    guard let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return false }
+    return list.contains { ($0[kCGWindowOwnerName as String] as? String) == "Raycast" && ($0[kCGWindowLayer as String] as? Int ?? 0) > 0 }
+}
+
+var barOpen = false
+var launchedFrom: String?   // workspace focused when the Raycast bar opened
+var appBeforeBar: String?   // app in front then; it getting focus back just means the bar closed
+var barClosedAt = Date.distantPast
 
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
+
+Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
+    let visible = raycastBarVisible()
+    if visible && !barOpen {
+        launchedFrom = run([aerospace, "list-workspaces", "--focused"])
+        appBeforeBar = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        log("bar opened ws=\(launchedFrom ?? "-") app=\(appBeforeBar ?? "-")")
+    } else if !visible && barOpen {
+        barClosedAt = Date()
+    }
+    barOpen = visible
+}
 
 NSWorkspace.shared.notificationCenter.addObserver(
     forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
 ) { note in
     guard let activated = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-          let id = activated.bundleIdentifier else { return }
-    log("activated \(id) launchedFrom=\(launchedFrom ?? "-") lastApp=\(lastApp ?? "-")")
-    if id == "com.raycast.macos" {
-        launchedFrom = run([aerospace, "list-workspaces", "--focused"])
-        return
-    }
-    let previous = lastApp
-    lastApp = id
-    guard let ws = launchedFrom, id != previous else { launchedFrom = nil; return }
+          let id = activated.bundleIdentifier, id != "com.raycast.macos" else { return }
+    log("activated \(id) launchedFrom=\(launchedFrom ?? "-") barOpen=\(barOpen)")
+    // Only activations while the bar is up or just after it closed come from Raycast
+    guard let ws = launchedFrom, barOpen || Date().timeIntervalSince(barClosedAt) < 1.5,
+          id != appBeforeBar else { launchedFrom = nil; return }
     launchedFrom = nil
     // Nothing to fix if the app already has a window here, or none anywhere (a fresh launch opens here)
     let here = run([aerospace, "list-windows", "--workspace", ws, "--app-bundle-id", id, "--count"])
