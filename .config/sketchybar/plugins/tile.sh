@@ -76,11 +76,42 @@ if [ -n "$master" ]; then
   for id in "${ord[@]}"; do [ "$id" = "$master" ] || rest+=("$id"); done
   ord=("$master" "${rest[@]}")
 fi
-if [ "$n" -gt 1 ]; then
+# A window closing from the stack leaves master/bstack still in shape; only
+# rebuild (and redraw everything) when it isn't, e.g. the master closed.
+if [ -z "$explicit$master$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ "$layout" = bstack ]; }; then
+  [ "$layout" = master ] && main=h_tiles stack=v_tiles || main=v_tiles stack=h_tiles
+  sig=$(signature)
+  shape=1
+  for ((k = 0; k < n; k++)); do
+    want=$stack; { [ "$k" = 0 ] || [ "$n" -le 2 ]; } && want=$main
+    grep -q "^${ord[$k]} [^ ]* $want\$" <<< "$sig" || shape=
+  done
+  if [ -n "$shape" ]; then
+    echo "${ord[*]}" > "$STATE/$ws.order"
+    echo "$sig" > "$STATE/$ws.sig"
+    exit 0
+  fi
+fi
+
+if [ "$n" -gt 1 ] && [ -n "$rotate" ]; then
+  # Fast path: the tree is as last built, and (except centered) its window
+  # order is the master-first order, so walk one window to the other end with
+  # swaps instead of rebuilding. Far less redrawing, and split sizes survive.
+  intact=$([ "$layout" != centered ] && [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ] && echo 1)
   case $rotate in
-    next) ord=("${ord[@]:1}" "${ord[0]}") ;;
-    prev) ord=("${ord[n - 1]}" "${ord[@]:0:n-1}") ;;
+    next)
+      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[0]}" dfs-next; done
+      ord=("${ord[@]:1}" "${ord[0]}") ;;
+    prev)
+      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[n - 1]}" dfs-prev; done
+      ord=("${ord[n - 1]}" "${ord[@]:0:n-1}") ;;
   esac
+  if [ -n "$intact" ]; then
+    "$AEROSPACE" focus --window-id "${ord[0]}"
+    echo "${ord[*]}" > "$STATE/$ws.order"
+    signature > "$STATE/$ws.sig"
+    exit 0
+  fi
 fi
 
 if [ "$n" -gt 0 ]; then

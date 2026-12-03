@@ -24,8 +24,9 @@ after-startup-command = [
 
 exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
-# tile.sh re-forms the workspace layout after a window closes (no-op when already in shape)
-on-focus-changed = ['exec-and-forget ${HOME}/.config/sketchybar/plugins/tile.sh; /run/current-system/sw/bin/sketchybar --trigger layout_change']
+# tile.sh re-forms the workspace layout after a window closes (no-op when already in shape).
+# The hook fires while a closed window is still in the tree, so give it a moment.
+on-focus-changed = ['exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change; sleep 0.3; ${HOME}/.config/sketchybar/plugins/tile.sh']
 
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]
