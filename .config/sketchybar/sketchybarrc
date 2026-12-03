@@ -93,7 +93,8 @@ sketchybar -m --add item battery right \
               script="~/.config/sketchybar/plugins/power.sh" \
               padding_left=4 \
               padding_right=6 \
-              click_script="open -a 'coconutBattery'"
+              click_script="open -a 'coconutBattery'" \
+              --subscribe battery front_app_switched
 
 sketchybar -m --add item control_center right \
               --set control_center icon="●" \

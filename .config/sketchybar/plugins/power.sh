@@ -2,6 +2,12 @@
 # Mac-style battery: "58% <glyph>". Percent goes in icon, SF Symbol in label,
 # so the percent sits left of the glyph like the native menu bar.
 
+# Clicking the battery opens coconutBattery; quit it once focus moves elsewhere.
+if [ "$SENDER" = "front_app_switched" ]; then
+  [ "$INFO" != "coconutBattery" ] && pkill -x coconutBattery
+  exit 0
+fi
+
 BATT=$(pmset -g batt)
 PERCENT=$(echo "$BATT" | grep -Eo "\d+%" | cut -d% -f1)
 
