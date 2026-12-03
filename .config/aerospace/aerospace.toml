@@ -20,8 +20,8 @@ after-startup-command = ['exec-and-forget ${HOME}/.config/aerospace/bsp_tiling.s
 
 exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
-# master_stack.sh re-forms master/stack after a window closes (no-op when already in shape)
-on-focus-changed = ['exec-and-forget ${HOME}/.config/sketchybar/plugins/master_stack.sh; /run/current-system/sw/bin/sketchybar --trigger layout_change']
+# tile.sh re-forms the workspace layout after a window closes (no-op when already in shape)
+on-focus-changed = ['exec-and-forget ${HOME}/.config/sketchybar/plugins/tile.sh; /run/current-system/sw/bin/sketchybar --trigger layout_change']
 
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]
@@ -59,15 +59,21 @@ shift-alt-ctrl-cmd-9 = "move-node-to-workspace 9"
 
 # Move focused window to next monitor
 shift-alt-ctrl-cmd-m = "move-node-to-monitor --wrap-around next"
-# Layouts: e master/stack (dwm tile), s stacked, w tabbed.
-# set_layout.sh applies them to the whole workspace and updates sketchybar's layout indicator.
-shift-alt-ctrl-e = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh h_tiles"
-shift-alt-ctrl-s = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh v_accordion"
-shift-alt-ctrl-w = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh h_accordion"
+# dwm-style workspace layouts (sketchybar/plugins/tile.sh); set_layout.sh also updates sketchybar's indicator.
+shift-alt-ctrl-e = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh master"
+shift-alt-ctrl-b = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh bstack"
+shift-alt-ctrl-c = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh centered"
+shift-alt-ctrl-g = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh grid"
+shift-alt-ctrl-d = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh deck"
+shift-alt-ctrl-r = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh spiral"
+shift-alt-ctrl-v = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh columns"
+shift-alt-ctrl-x = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh rows"
+shift-alt-ctrl-w = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh monocle"
+shift-alt-ctrl-s = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh stacked"
 shift-alt-ctrl-f = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh fullscreen"
 shift-alt-ctrl-space = "exec-and-forget ${HOME}/.config/sketchybar/plugins/set_layout.sh floating"
 # dwm zoom: focused window becomes master
-shift-alt-ctrl-enter = "exec-and-forget ${HOME}/.config/sketchybar/plugins/master_stack.sh zoom"
+shift-alt-ctrl-enter = "exec-and-forget ${HOME}/.config/sketchybar/plugins/tile.sh -m zoom"
 
 # New terminal window (reuses the running Alacritty, else launches it)
 shift-alt-ctrl-t = "exec-and-forget /opt/homebrew/bin/alacritty msg create-window || open -na Alacritty"

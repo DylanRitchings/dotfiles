@@ -1,6 +1,6 @@
 #!/bin/bash
-# AeroSpace layout of the focused window, with a popup to switch layouts.
-# Popup items are named layout.<key>; their click_script runs the aerospace command.
+# Layout of the focused workspace/window, with a popup to switch layouts.
+# Popup items are named layout.<key>; their click_script runs set_layout.sh <key>.
 
 AEROSPACE="/opt/homebrew/bin/aerospace"
 KARABINER="/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli"
@@ -20,22 +20,31 @@ elif [ "$popup_open" = 1 ]; then
 fi
 [ "$SENDER" = "mouse.exited.global" ] && exit 0
 
-read -r current fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
+# Workspace layout from tile.sh, unless the focused window floats or is fullscreen
+read -r win fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
+current=$(cat "/tmp/aerospace-tile-$USER/$("$AEROSPACE" list-workspaces --focused).layout" 2>/dev/null)
+[ -n "$current" ] || current=master
+[ "$win" = "floating" ] && current=floating
 [ "$fs" = "true" ] && current=fullscreen
-# Stack windows sit in a v_tiles column of the master/stack layout
-[ "$current" = "v_tiles" ] && current=h_tiles
 
+KEYS="master bstack centered grid deck spiral columns rows monocle stacked floating fullscreen"
 case "$current" in
-  h_tiles) name="Master" ;;
-  v_accordion) name="Stacked" ;;
-  h_accordion) name="Tabbed" ;;
+  master) name="Master" ;;
+  bstack) name="Bottom stack" ;;
+  centered) name="Centered" ;;
+  grid) name="Grid" ;;
+  deck) name="Deck" ;;
+  spiral) name="Spiral" ;;
+  columns) name="Columns" ;;
+  rows) name="Rows" ;;
+  monocle) name="Monocle" ;;
+  stacked) name="Stacked" ;;
   floating) name="Floating" ;;
   fullscreen) name="Fullscreen" ;;
-  *) name="–" ;;
 esac
 
 args=(--set layout label="$name")
-for key in h_tiles v_accordion h_accordion floating fullscreen; do
+for key in $KEYS; do
   if [ "$key" = "$current" ]; then
     args+=(--set "layout.$key" icon.highlight=on label.highlight=on)
   else
