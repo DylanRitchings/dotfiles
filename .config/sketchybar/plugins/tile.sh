@@ -39,7 +39,8 @@ if [ -n "$size" ]; then
   exit 0
 fi
 explicit=$layout
-[ -n "$layout" ] || layout=$(cat "$STATE/$ws.layout" 2>/dev/null)
+saved=$(cat "$STATE/$ws.layout" 2>/dev/null)
+[ -n "$layout" ] || layout=$saved
 [ -n "$layout" ] || layout=spiral
 [ "$master" = "zoom" ] && master=$("$AEROSPACE" list-windows --focused --format '%{window-id}')
 
@@ -144,6 +145,26 @@ JS
       exit 0
     fi
   fi
+fi
+
+# Switching to the same layout split the other way (master/bstack, columns/rows,
+# spiral/vspiral, monocle/stacked) is one command: nested containers take the
+# opposite orientation of their parent (normalization in aerospace.toml), so
+# re-orienting the root flips the whole tree. One redraw, sizes kept.
+root_of() {
+  case $1 in
+    master|columns|spiral) echo h_tiles ;;
+    bstack|rows|vspiral) echo v_tiles ;;
+    monocle) echo h_accordion ;;
+    stacked) echo v_accordion ;;
+  esac
+}
+pair() { case $1 in master|bstack) echo ms ;; columns|rows) echo cr ;; spiral|vspiral) echo sp ;; monocle|stacked) echo ac ;; esac; }
+if [ -n "$explicit" ] && [ "$n" -gt 0 ] && [ -n "$(pair "$explicit")" ] && [ "$(pair "$explicit")" = "$(pair "${saved:-spiral}")" ] &&
+   [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ]; then
+  [ "$explicit" = "${saved:-spiral}" ] || "$AEROSPACE" layout --window-id "${ord[0]}" "$(root_of "$explicit")"
+  save
+  exit 0
 fi
 
 if [ "$n" -gt 1 ] && [ -n "$rotate" ]; then
