@@ -23,7 +23,7 @@ fi
 # Workspace layout from tile.sh, unless the focused window floats or is fullscreen
 read -r win fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
 current=$(cat "/tmp/aerospace-tile-$USER/$("$AEROSPACE" list-workspaces --focused).layout" 2>/dev/null)
-[ -n "$current" ] || current=master
+[ -n "$current" ] || current=spiral # tile.sh's default
 [ "$win" = "floating" ] && current=floating
 [ "$fs" = "true" ] && current=fullscreen
 

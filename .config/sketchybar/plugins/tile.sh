@@ -2,7 +2,7 @@
 # dwm-style layouts for AeroSpace, applied to the focused workspace.
 # Usage: tile.sh [-l layout] [-m window-id|zoom] [-r next|prev] [-s ±pixels]
 #   -l  master bstack centered grid deck spiral columns rows monocle stacked
-#       (omitted: the workspace's current layout, default master)
+#       (omitted: the workspace's current layout, default spiral)
 #   -m  make that window (zoom: the focused one) the master
 #   -r  rotate the window order so the next/previous window becomes master
 #   -s  resize the master window (width or height, whichever splits it off)
@@ -40,7 +40,7 @@ if [ -n "$size" ]; then
 fi
 explicit=$layout
 [ -n "$layout" ] || layout=$(cat "$STATE/$ws.layout" 2>/dev/null)
-[ -n "$layout" ] || layout=master
+[ -n "$layout" ] || layout=spiral
 [ "$master" = "zoom" ] && master=$("$AEROSPACE" list-windows --focused --format '%{window-id}')
 
 signature() { "$AEROSPACE" list-windows --workspace focused --format '%{window-id} %{window-layout} %{window-parent-container-layout}'; }
@@ -201,8 +201,10 @@ if [ "$n" -gt 0 ]; then
 
   reorder "${ord[@]}"
 
-  [ "$layout" = "centered" ] && [ "$n" -le 2 ] && layout=master
-  case $layout in
+  # Centered with 1-2 windows is just master (but keep saving it as centered)
+  build=$layout
+  [ "$layout" = "centered" ] && [ "$n" -le 2 ] && build=master
+  case $build in
     master|bstack|deck)
       [ "$n" -ge 3 ] && group 1 $((n - 1))
       [ "$layout" = "deck" ] && [ "$n" -ge 3 ] && "$AEROSPACE" layout --window-id "${cur[1]}" v_accordion
