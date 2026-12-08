@@ -24,7 +24,7 @@ for s in {1..9}; do
   if [ -z "$icon_strip" ]; then
     set_args=(--set "space.$s" label="" label.padding_right=0 icon.padding_right=8)
   else
-    set_args=(--set "space.$s" label="${icon_strip# }" label.padding_right=8 icon.padding_right=5)
+    set_args=(--set "space.$s" label="${icon_strip# }" label.padding_right=8 icon.padding_right=9)
   fi
 
   # active: bright pill; occupied: dim pill; empty: just a dim number
