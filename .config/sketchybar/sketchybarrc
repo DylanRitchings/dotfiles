@@ -2,6 +2,9 @@
 
 HEIGHT=33
 FONT_SIZE=12
+
+# Reload by itself when anything in this folder changes (event-driven, no polling)
+sketchybar --hotload on
 ############## BAR ##############
 sketchybar -m --bar height=$HEIGHT \
                     position=top \
@@ -230,7 +233,13 @@ sketchybar -m --add item ice_toggle right \
                           label.drawing=off \
                           padding_left=6 \
                           padding_right=6 \
-                          click_script="~/.config/sketchybar/plugins/toggle_hiddenbar.sh"
+                          script="~/.config/sketchybar/plugins/menubar_menu.sh" \
+                          popup.align=right \
+                          popup.background.color=0xFF1A1A1A \
+                          popup.background.border_color=0xFF444444 \
+                          popup.background.border_width=1 \
+                          popup.background.corner_radius=6 \
+              --subscribe ice_toggle mouse.clicked mouse.exited.global
 #
 # sketchybar -m --add item battery right \
 #               --set battery update_freq=3 \
