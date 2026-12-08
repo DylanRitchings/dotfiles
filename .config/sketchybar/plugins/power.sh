@@ -19,11 +19,12 @@ case ${PERCENT} in
   *) GLYPH="􀛪" ;;
 esac
 
-COLOR=0xFFFFFFFF
+source ~/.config/sketchybar/theme.sh
+COLOR=$TEXT
 [[ $BATT == *"AC Power"* ]] && GLYPH="􀢋"
 # "; charging;" only while actually charging, not "charged" or "AC attached; not charging"
-[[ $BATT == *"; charging;"* ]] && COLOR=0xFF30D158
-[[ $BATT != *"AC Power"* && ${PERCENT} -le 20 ]] && COLOR=0xFFFF453A
+[[ $BATT == *"; charging;"* ]] && COLOR=$GREEN
+[[ $BATT != *"AC Power"* && ${PERCENT} -le 20 ]] && COLOR=$RED
 
 sketchybar -m --set battery \
   icon="${PERCENT}%" \

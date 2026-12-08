@@ -8,6 +8,7 @@
 # extras, the hidden set or the mode changed. Nothing runs while it's closed.
 
 exec 2>>/tmp/sketchybar_menubar.log
+source ~/.config/sketchybar/theme.sh
 SELF=~/.config/sketchybar/plugins/menubar_menu.sh
 EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras" # built by sketchybarrc
 CACHE="$EXTRAS.list"   # last `menubar_extras list`
@@ -26,8 +27,9 @@ render() { # mode: main | hidden
   row() { # label, click_script, extra --set properties...
     n=$((n + 1))
     args+=(--add item "ice_toggle.item.$n" popup.ice_toggle
-           --set "ice_toggle.item.$n" label="$1" label.padding_left=8 label.padding_right=12
-                                      padding_left=10 icon.width=18 click_script="$2" "${@:3}")
+           --set "ice_toggle.item.$n" "${ROW_STYLE[@]}" label="$1" label.color=$TEXT
+                                      padding_left=12 icon.padding_left=0 icon.padding_right=10 icon.width=20
+                                      click_script="$2" "${@:3}")
   }
   while IFS='|' read -r pid name bundle key; do
     [ -n "$pid" ] || continue
@@ -43,13 +45,13 @@ render() { # mode: main | hidden
   done <<< "$list"
 
   if [ "$mode" = main ]; then
-    [ "$nhidden" -gt 0 ] && row "Hidden items ($nhidden) ›" "$SELF show hidden" label.color=0xFF888888 icon=""
+    [ "$nhidden" -gt 0 ] && row "Hidden items ($nhidden) ›" "$SELF show hidden" label.color=$TEXT_2 icon=""
     # Fallback: the old behaviour, revealing the real menu bar for 10s
     row "Show real menu bar" "sketchybar --set ice_toggle popup.drawing=off; ~/.config/sketchybar/plugins/toggle_hiddenbar.sh" \
-        label.color=0xFF888888 icon=""
+        label.color=$TEXT_2 icon=""
   else
-    [ "$nhidden" -gt 0 ] || row "No hidden items" "" label.color=0xFF666666 icon=""
-    row "‹ All items (cmd-click to unhide)" "$SELF show main" label.color=0xFF888888 icon=""
+    [ "$nhidden" -gt 0 ] || row "No hidden items" "" label.color=$TEXT_3 icon=""
+    row "‹ All items (cmd-click to unhide)" "$SELF show main" label.color=$TEXT_2 icon=""
   fi
   # Rows added to an open popup sit under its background and get no clicks;
   # re-showing it in the same message restacks them without a visible redraw.

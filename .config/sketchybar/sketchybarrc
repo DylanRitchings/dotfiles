@@ -1,7 +1,7 @@
 #!/bin/bash
 
-HEIGHT=33
-FONT_SIZE=12
+source ~/.config/sketchybar/theme.sh # colours, fonts, symbols, popup style
+HEIGHT=$BAR_HEIGHT
 
 # Reload by itself when anything in this folder changes (event-driven, no polling)
 sketchybar --hotload on
@@ -10,6 +10,7 @@ sketchybar --hotload on
 # each starting from an empty bar.
 [ -n "$SKETCHYBARRC_LOCKED" ] || SKETCHYBARRC_LOCKED=1 exec /usr/bin/lockf -k "/tmp/sketchybarrc_$USER.lock" "$0" "$@"
 sketchybar --remove '/.*/'
+
 ############## BAR ##############
 # Edge padding comes from the empty edge_left/edge_right items instead, so the
 # click_catcher bracket (end of file) can span the whole bar
@@ -17,61 +18,48 @@ sketchybar -m --bar height=$HEIGHT \
                     position=top \
                     padding_left=0 \
                     padding_right=0 \
-                    color=0xFF000000 
-                    # border_color=0xff2E3440 \
-                    # color=0xff2E3440 \
+                    color=$BAR
 
 ############## GLOBAL DEFAULTS ##############
 sketchybar -m --default updates=when_shown \
                         drawing=on \
                         cache_scripts=on \
-                        icon.font="FiraCode Nerd Font:Regular:${FONT_SIZE}" \
-                        icon.color=0xFFECEFF4 \
-                        icon.highlight_color=0xFFA3BE8C \
-                        label.font="FiraCode Nerd Font:Regular:${FONT_SIZE}" \
-                        label.color=0xFFECEFF4 \
-                        window.level=normal
+                        icon.font="$SYMBOL_FONT" \
+                        icon.color=$TEXT \
+                        icon.highlight_color=$ACCENT \
+                        label.font="$TEXT_FONT" \
+                        label.color=$TEXT \
+                        label.highlight_color=$ACCENT
 
-############## SPACE DEFAULTS ##############
-# sketchybar -m --default \
-#                         icon.padding_left=5 \
-#                         icon.padding_right=5 \
-
-sketchybar -m --add item edge_left left --set edge_left width=20 \
-              --add item edge_right right --set edge_right width=5
+sketchybar -m --add item edge_left left --set edge_left width=14 \
+              --add item edge_right right --set edge_right width=4
 
 sketchybar -m --add item logo left \
-              --set logo icon= \
-                    background.height=$HEIGHT \
-                    icon.padding_right=5 \
-                    click_script="~/.config/sketchybar/plugins/app_menu.sh" \
+              --set logo icon=$SF_APPLE \
+                         icon.font="$FONT:Medium:15.0" \
+                         label.drawing=off \
+                         padding_right=10 \
+                         click_script="~/.config/sketchybar/plugins/app_menu.sh"
 
-############## PRIMARY DISPLAY SPACES ##############
-
-SPACE_SIDS=(1 2 3 4 5 6 7 8 9)
-
-for sid in "${SPACE_SIDS[@]}"
-do
-  sketchybar --add space space.$sid left                                 \
-             --set space.$sid  \
-                              icon=$sid \
+############## SPACES ##############
+# Pills for occupied/active workspaces, a dim number for empty ones (space_windows.sh)
+for sid in {1..9}; do
+  sketchybar --add space space.$sid left \
+             --set space.$sid icon=$sid \
                               associated_space=$sid \
                               associated_display=1 \
-                              label.font="sketchybar-app-font:Regular:${FONT_SIZE}" \
-                              label.color=0xFFECEFF4 \
-                              icon.highlight_color=0xFFA3BE8C \
-                              label.highlight_color=0xFF888888 \
-                              script="~/.config/sketchybar/plugins/space_windows.sh"  \
-                              background.color=0xFF000000 \
-                              background.height=$((HEIGHT - 10)) \
-                              background.corner_radius=4 \
-                              padding_left=4 \
-                              padding_right=4 \
-                              icon.padding_right=5 \
-                              icon.padding_left=5 \
-                              click_script="~/.config/sketchybar/plugins/change_space.sh ${sid}"  \
-                              --subscribe space.$sid space_windows_change space_change
-                              # --subscribe space.$sid mouse.entered mouse.exited space_windows_change
+                              icon.font="$BOLD_FONT" \
+                              icon.padding_left=8 \
+                              icon.padding_right=8 \
+                              label.font="$APP_FONT" \
+                              label.y_offset=-1 \
+                              background.height=$PILL_HEIGHT \
+                              background.corner_radius=$RADIUS \
+                              padding_left=2 \
+                              padding_right=2 \
+                              script="~/.config/sketchybar/plugins/space_windows.sh" \
+                              click_script="~/.config/sketchybar/plugins/change_space.sh $sid" \
+             --subscribe space.$sid space_windows_change space_change
 done
 
 ############## LAYOUT ##############
@@ -80,15 +68,19 @@ done
 sketchybar -m --add event layout_change
 
 sketchybar -m --add item layout left \
-              --set layout icon.drawing=off \
-                           label.padding_left=8 \
-                           label.padding_right=8 \
+              --set layout icon=$SF_LAYOUT \
+                           icon.font="$FONT:Medium:12.0" \
+                           icon.color=$TEXT_2 \
+                           icon.padding_left=10 \
+                           icon.padding_right=6 \
+                           label.padding_right=10 \
+                           background.color=$SURFACE \
+                           background.height=$PILL_HEIGHT \
+                           background.corner_radius=$RADIUS \
+                           padding_left=8 \
                            script="~/.config/sketchybar/plugins/layout.sh" \
                            popup.align=left \
-                           popup.background.color=0xFF1A1A1A \
-                           popup.background.border_color=0xFF444444 \
-                           popup.background.border_width=1 \
-                           popup.background.corner_radius=6 \
+                           "${POPUP_STYLE[@]}" \
               --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
 
 # key (set_layout.sh argument) | name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift)
@@ -110,13 +102,10 @@ LAYOUTS=(
 for entry in "${LAYOUTS[@]}"; do
   IFS='|' read -r key name binding <<< "$entry"
   sketchybar -m --add item "layout.$key" popup.layout \
-                --set "layout.$key" icon="$name" \
-                                    icon.width=140 \
-                                    icon.padding_left=10 \
+                --set "layout.$key" "${ROW_STYLE[@]}" \
+                                    icon="$name" \
+                                    icon.width=150 \
                                     label="$binding" \
-                                    label.color=0xFF888888 \
-                                    label.highlight_color=0xFFA3BE8C \
-                                    label.padding_right=10 \
                                     click_script="~/.config/sketchybar/plugins/set_layout.sh $key"
 done
 
@@ -134,19 +123,19 @@ KEYS_REF=(
   "-|Close window|⌘ Q"
 )
 sketchybar -m --add item layout.keys popup.layout \
-              --set layout.keys icon="Keys" icon.color=0xFF666666 icon.padding_left=10 \
+              --set layout.keys "${ROW_STYLE[@]}" \
+                                icon="KEYS" \
+                                icon.font="$SMALL_FONT" \
+                                icon.color=$TEXT_3 \
                                 label.drawing=off
 for entry in "${KEYS_REF[@]}"; do
   IFS='|' read -r key name binding <<< "$entry"
   item="layout.ref.${name//[^a-zA-Z]/}"
   sketchybar -m --add item "$item" popup.layout \
-                --set "$item" icon="$name" \
-                              icon.width=140 \
-                              icon.padding_left=10 \
-                              icon.color=0xFFAAAAAA \
-                              label="$binding" \
-                              label.color=0xFF888888 \
-                              label.padding_right=10
+                --set "$item" "${ROW_STYLE[@]}" \
+                              icon="$name" \
+                              icon.width=150 \
+                              label="$binding"
   [ "$key" = "-" ] || sketchybar -m --set "$item" click_script="~/.config/sketchybar/plugins/set_layout.sh $key"
 done
 
@@ -157,53 +146,37 @@ sketchybar -m --add item alacritty_opacity left \
               --subscribe alacritty_opacity layout_change space_change
 
 ############## RIGHT ITEMS ##############
-
-# sketchybar -m --add item power_logo right \
-#               --set power_logo icon=⏻ \
-#                     icon.padding_left=2 \
-#                     background.height=$HEIGHT \
-#                     background.padding_left=5
+# Added right to left. Status icons are SF Symbols at one size and spacing.
 
 sketchybar -m --add item clock right \
               --set clock update_freq=1 \
-                          label.padding_right=10 \
                           script="~/.config/sketchybar/plugins/clock.sh" \
-                          padding_left=4 \
-                          padding_right=10 \
                           icon.drawing=off \
-                          icon.font="FiraCode Nerd Font:Bold:$((FONT_SIZE + 3))" \
-                          label.font="SF Pro:Medium:13.0" \
-                          background.corner_radius=8 \
-                          background.height=$((HEIGHT - 12)) 
-                          # background.color=0xFF333333 
+                          label.font="$BOLD_FONT" \
+                          padding_left=8 \
+                          padding_right=8
 
 # macOS 27 draws menu bar extras inside MenuBarAgent, so aliases of them render empty
 sketchybar -m --add item battery right \
               --set battery update_freq=30 \
-              icon.font="SF Pro:Regular:12.0" \
-              icon.padding_left=0 \
-              icon.padding_right=4 \
-              label.font="SF Pro:Regular:15.0" \
-              label.padding_left=0 \
-              label.padding_right=0 \
-              script="~/.config/sketchybar/plugins/power.sh" \
-              padding_left=4 \
-              padding_right=6 \
-              click_script="open -a 'coconutBattery'" \
+                            icon.font="$TEXT_FONT" \
+                            icon.color=$TEXT_2 \
+                            icon.padding_right=5 \
+                            label.font="$FONT:Regular:15.0" \
+                            script="~/.config/sketchybar/plugins/power.sh" \
+                            padding_left=8 \
+                            padding_right=8 \
+                            click_script="open -a 'coconutBattery'" \
               --subscribe battery front_app_switched power_source_change
 
 sketchybar -m --add item sysinfo right \
-              --set sysinfo icon="≡" \
-                            icon.font="SF Pro:Regular:15.0" \
+              --set sysinfo icon=$SF_GAUGE \
                             label.drawing=off \
-                            padding_left=4 \
-                            padding_right=4 \
+                            padding_left=6 \
+                            padding_right=6 \
                             script="~/.config/sketchybar/plugins/sysinfo.sh" \
                             popup.align=right \
-                            popup.background.color=0xFF1A1A1A \
-                            popup.background.border_color=0xFF444444 \
-                            popup.background.border_width=1 \
-                            popup.background.corner_radius=6 \
+                            "${POPUP_STYLE[@]}" \
               --subscribe sysinfo mouse.clicked mouse.exited.global
 
 # key | name | what clicking opens
@@ -216,26 +189,18 @@ SYSINFO=(
 for entry in "${SYSINFO[@]}"; do
   IFS='|' read -r key name action <<< "$entry"
   sketchybar -m --add item "sysinfo.$key" popup.sysinfo \
-                --set "sysinfo.$key" icon="$name" \
+                --set "sysinfo.$key" "${ROW_STYLE[@]}" \
+                                     icon="$name" \
                                      icon.width=90 \
-                                     icon.padding_left=10 \
-                                     label.color=0xFF888888 \
-                                     label.padding_right=10 \
                                      click_script="sketchybar --set sysinfo popup.drawing=off; $action"
 done
 
 sketchybar -m --add item control_center right \
-              --set control_center icon="●" \
-                          icon.color=0xFFFFFFFF \
-                          label.drawing=off \
-                          padding_left=4 \
-                          padding_right=4 \
-                          click_script="osascript -e 'tell application \"System Events\" to tell process \"MenuBarAgent\" to perform action \"AXPress\" of menu bar item 1 of group 5 of menu bar 1'"
-
-
-sketchybar -m --add alias "Stats,Battery" right \
-              --set "Stats,Battery" \
-              alias.color=0xFFFFFFFF
+              --set control_center icon=$SF_CONTROL_CENTRE \
+                                   label.drawing=off \
+                                   padding_left=6 \
+                                   padding_right=6 \
+                                   click_script="osascript -e 'tell application \"System Events\" to tell process \"MenuBarAgent\" to perform action \"AXPress\" of menu bar item 1 of group 5 of menu bar 1'"
 
 # "<" lists the real menu bar extras via a small compiled helper (rebuilt when its source changes)
 EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras"
@@ -244,236 +209,15 @@ EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras"
 rm -f "$EXTRAS.shown" # the reload removed the popup rows
 
 sketchybar -m --add item ice_toggle right \
-              --set ice_toggle icon="<" \
-                          icon.color=0xFFFFFFFF \
-                          icon.font="FiraCode Nerd Font:Regular:$((FONT_SIZE - 2))" \
-                          label.drawing=off \
-                          padding_left=6 \
-                          padding_right=6 \
-                          script="~/.config/sketchybar/plugins/menubar_menu.sh" \
-                          popup.align=right \
-                          popup.background.color=0xFF1A1A1A \
-                          popup.background.border_color=0xFF444444 \
-                          popup.background.border_width=1 \
-                          popup.background.corner_radius=6 \
+              --set ice_toggle icon=$SF_CHEVRON_LEFT \
+                               icon.font="$FONT:Semibold:12.0" \
+                               label.drawing=off \
+                               padding_left=6 \
+                               padding_right=6 \
+                               script="~/.config/sketchybar/plugins/menubar_menu.sh" \
+                               popup.align=right \
+                               "${POPUP_STYLE[@]}" \
               --subscribe ice_toggle mouse.clicked mouse.exited.global
-#
-# sketchybar -m --add item battery right \
-#               --set battery update_freq=3 \
-#               icon.font="FiraCode Nerd Font:Retina:$((FONT_SIZE + 2))" \
-#                             label.font="FiraCode Nerd Font:Regular:${FONT_SIZE}" \
-#                             script="~/.config/sketchybar/plugins/power.sh" \
-#                             icon= \
-#                             background.height=$HEIGHT \
-#                             padding_left=5
-
-
-
-                   
-
-# sketchybar -m --add item control_center right \
-#               --set control_center update_freq=1 \
-#                           label.font="sketchybar-app-font:Regular:${FONT_SIZE}" \
-#                           click_script="osascript -e 'tell application \"System Events\" to keystroke \"c\"'" \
-#                           icon=":gear:" \
-#                           background.height=$HEIGHT \
-#
-# sketchybar -m --add item clock_logo right\
-#               --set clock_logo icon= \
-#                                background.color=0xff5E81AC \
-#                                background.height=$HEIGHT \
-#                                background.padding_left=5
-
-#
-# sketchybar -m --add item brightness right \
-#               --set brightness script="~/.config/sketchybar/plugins/brightness.sh" \
-#                                background.color=0xff3B4252 \
-#                                background.height=$HEIGHT \
-#                                update_freq=1
-#
-# sketchybar -m --add item brightness_logo right \
-#               --set brightness_logo icon= \
-#                                     background.color=0xffEBCB8B \
-#                                     background.height=$HEIGHT \
-#                                     background.padding_left=5
-#
-# sketchybar -m --add item volume right \
-#               --set volume script="~/.config/sketchybar/plugins/volume.sh" \
-#                            background.color=0xff3B4252 \
-#                            background.height=$HEIGHT \
-#                            update_freq=1
-#
-# sketchybar -m --add item volume_logo right \
-#               --set volume_logo icon= \
-#                         background.color=0xff81A1C1 \
-#                         background.height=$HEIGHT \
-#                         background.padding_left=5
-#
-# sketchybar -m --add item net right \
-#               --set net script="~/.config/sketchybar/plugins/net.sh" \
-#                                 background.color=0xff3B4252 \
-#                                 background.height=$HEIGHT
-#
-# sketchybar -m --add item net_logo right \
-#               --set net_logo icon= \
-#                         background.color=0xffB48EAD \
-#                         background.height=$HEIGHT \
-#                         background.padding_left=5
-
-# sketchybar -m --add event bluetooth_change "com.apple.bluetooth.status" \
-#               --add item headphones right \
-#               --set headphones script="~/.config/sketchybar/plugins/airpods_battery.sh" \
-#               --subscribe headphones bluetooth_change
-
-# sketchybar -m --add item disk_label right \
-#               --set disk_label label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                label=SSD \
-#                                y_offset=5 \
-#                                width=0 \
-# \
-#               --add item disk_percentage right \
-#               --set disk_percentage label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                     y_offset=-4 \
-#                                     update_freq=1 \
-#                                     script="~/.config/sketchybar/plugins/disk.sh"
-#
-# sketchybar -m --add item ram_label right \
-#               --set ram_label label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                label=RAM \
-#                                y_offset=5 \
-#                                width=0 \
-# \
-#               --add item ram_percentage right \
-#               --set ram_percentage label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                     y_offset=-4 \
-#                                     update_freq=1 \
-#                                     script="~/.config/sketchybar/plugins/ram.sh"
-#
-# sketchybar -m --add item cpu_label right \
-#               --set cpu_label label.font="FiraCode Nerd Font:Regular:7.0" \
-#                     label=CPU \
-#                     y_offset=5 \
-#                     width=0 \
-# \
-#               --add item cpu_percent right \
-#               --set cpu_percent label.font="FiraCode Nerd Font:Regular:7.0" \
-#                     y_offset=-4 \
-#                     update_freq=1 \
-#                     script="~/.config/sketchybar/plugins/cpu.sh"
-#
-# sketchybar -m --add item network_up right \
-#               --set network_up label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                icon.font="FiraCode Nerd Font:Regular:7.0" \
-#                                icon= \
-#                                icon.highlight_color=0xff8b0a0d \
-#                                y_offset=5 \
-#                                width=0 \
-#                                update_freq=1 \
-#                                script="~/.config/sketchybar/plugins/network.sh" \
-# \
-#               --add item network_down right \
-#               --set network_down label.font="FiraCode Nerd Font:Regular:7.0" \
-#                                  icon.font="FiraCode Nerd Font:Regular:7.0" \
-#                                  icon= \
-#                                  icon.highlight_color=0xff10528c \
-#                                  y_offset=-4 \
-#                                  update_freq=1
-#
-# sketchybar -m --add item stats_logo right \
-#               --set stats_logo icon= \
-#                                icon.font="FiraCode Nerd Font:Regular:13.0" \
-#                                background.color=0xffD08770 \
-#                                background.height=$HEIGHT
-#
-# sketchybar -m --add item vpn right \
-#               --set vpn icon= \
-#                         icon.color=0xffA3BE8C \
-#                         update_freq=5 \
-#                         script="~/.config/sketchybar/plugins/vpn.sh"
-#
-# sketchybar -m --add item weather right \
-#               --set weather update_freq=21600 \
-#                             script="~/.config/sketchybar/plugins/weather.sh" \
-#                             click_script="open https://darksky.net/forecast/30.098,-95.454/us12/en"
-#
-# sketchybar -m --add item packages right \
-#               --set packages update_freq=1800 \
-#                              script="~/.config/sketchybar/plugins/package_monitor.sh" \
-#                              label= \
-#                              lazy=off \
-#                              background.color=0xff3B4252 \
-#                              background.height=$HEIGHT
-#
-# sketchybar -m --add item messages right \
-#               --set messages update_freq=60 \
-#                              icon= \
-#                              script="~/.config/sketchybar/plugins/messages.sh" \
-#                              background.color=0xff3B4252 \
-#                              background.height=$HEIGHT
-#
-# sketchybar -m --add alias Hammerspoon right \
-#               --set Hammerspoon background.color=0xff3B4252 \
-#                                 background.height=$HEIGHT
-#
-# sketchybar -m --add item misc_logo right \
-#               --set misc_logo icon= \
-#                                icon.font="FiraCode Nerd Font:Regular:13.0" \
-#                                background.color=0xffA3BE8C \
-#                                background.height=$HEIGHT
-#
-# sketchybar -m --add event song_update com.apple.iTunes.playerInfo
-# sketchybar -m --add item music_info left \
-#               --set music_info script="~/.config/sketchybar/plugins/music.sh" \
-#                                click_script="~/.config/sketchybar/plugins/music_click.sh" \
-#               --subscribe music_info song_update
-#
-# ############## BRACKETS ##############
-#  sketchybar -m --add bracket primary_spaces productivity \
-#                                             browser \
-#                                             messaging \
-#                                             reference \
-#                                             code \
-#                                             media \
-#                                             feed \
-#                                             system \
-#                                             vm \
-#   \
-#                --set primary_spaces background.color=0xff3B4252 \
-#                                     background.corner_radius=0 \
-#                                     background.height=$HEIGHT
-#
-#  sketchybar -m --add bracket yabai yabai_mode \
-#                                    yabai_float \
-# \
-#                --set yabai background.color=0xff3B4252 \
-#                            background.corner_radius=0 \
-#                            background.height=$HEIGHT
-#
-#  sketchybar -m --add bracket stats headphones \
-#                                    disk_label \
-#                                    disk_percentage \
-#                                    ram_label \
-#                                    ram_percentage \
-#                                    cpu_label \
-#                                    cpu_percent \
-#                                    network_up \
-#                                    network_down \
-# \
-#                --set stats background.color=0xff3B4252 \
-#                            background.corner_radius=0 \
-#                            background.height=$HEIGHT \
-#                            background.padding_left=5
-#
-#  sketchybar -m --add bracket misc Hammerspoon \
-#                                   messages \
-#                                   packages \
-#                                   weather \
-#                                   vpn \
-# \
-#                --set misc background.color=0xff3B4252 \
-#                           background.height=$HEIGHT \
-#                           background.padding_left=5 \
-#                           background.padding_right=0
 
 # updates=on so it still runs while the bar is hidden; the poll catches apps going fullscreen without switching focus
 sketchybar -m --add item fullscreen left \
@@ -485,9 +229,9 @@ sketchybar -m --add item fullscreen left \
 
 # The bar and item windows share one window level, so a click on empty bar space
 # raised the opaque bar window over every item (bar went black). This transparent
-# bracket spans logo..clock between the two: it takes those clicks instead, and when
+# bracket spans the bar between the two: it takes those clicks instead, and when
 # it gets raised nothing shows. Sketchybar routes bracket clicks to the item under
-# the pointer, so items stay clickable.
+# the pointer, so items stay clickable. (So no visible brackets: they'd cover items.)
 sketchybar -m --add bracket click_catcher edge_left edge_right \
               --set click_catcher background.drawing=on \
                                   background.color=0x00000000 \
