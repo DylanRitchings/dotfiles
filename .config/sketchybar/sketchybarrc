@@ -176,7 +176,7 @@ sketchybar -m --add item battery right \
               padding_left=4 \
               padding_right=6 \
               click_script="open -a 'coconutBattery'" \
-              --subscribe battery front_app_switched
+              --subscribe battery front_app_switched power_source_change
 
 sketchybar -m --add item control_center right \
               --set control_center icon="●" \

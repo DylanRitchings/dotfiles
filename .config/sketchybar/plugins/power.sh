@@ -21,6 +21,8 @@ esac
 
 COLOR=0xFFFFFFFF
 [[ $BATT == *"AC Power"* ]] && GLYPH="􀢋"
+# "; charging;" only while actually charging, not "charged" or "AC attached; not charging"
+[[ $BATT == *"; charging;"* ]] && COLOR=0xFF30D158
 [[ $BATT != *"AC Power"* && ${PERCENT} -le 20 ]] && COLOR=0xFFFF453A
 
 sketchybar -m --set battery \
