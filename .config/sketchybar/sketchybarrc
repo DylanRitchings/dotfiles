@@ -5,10 +5,18 @@ FONT_SIZE=12
 
 # Reload by itself when anything in this folder changes (event-driven, no polling)
 sketchybar --hotload on
+# Several files changing at once (a Syncthing batch) starts overlapping runs that
+# interleave their --add calls and scramble the item order. Run one at a time,
+# each starting from an empty bar.
+[ -n "$SKETCHYBARRC_LOCKED" ] || SKETCHYBARRC_LOCKED=1 exec /usr/bin/lockf -k "/tmp/sketchybarrc_$USER.lock" "$0" "$@"
+sketchybar --remove '/.*/'
 ############## BAR ##############
+# Edge padding comes from the empty edge_left/edge_right items instead, so the
+# click_catcher bracket (end of file) can span the whole bar
 sketchybar -m --bar height=$HEIGHT \
                     position=top \
-                    padding_right=5 \
+                    padding_left=0 \
+                    padding_right=0 \
                     color=0xFF000000 
                     # border_color=0xff2E3440 \
                     # color=0xff2E3440 \
@@ -28,6 +36,9 @@ sketchybar -m --default updates=when_shown \
 # sketchybar -m --default \
 #                         icon.padding_left=5 \
 #                         icon.padding_right=5 \
+
+sketchybar -m --add item edge_left left --set edge_left width=20 \
+              --add item edge_right right --set edge_right width=5
 
 sketchybar -m --add item logo left \
               --set logo icon= \
@@ -225,6 +236,12 @@ sketchybar -m --add item control_center right \
 sketchybar -m --add alias "Stats,Battery" right \
               --set "Stats,Battery" \
               alias.color=0xFFFFFFFF
+
+# "<" lists the real menu bar extras via a small compiled helper (rebuilt when its source changes)
+EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras"
+[ "$EXTRAS" -nt ~/.config/sketchybar/plugins/menubar_extras.swift ] \
+  || swiftc -O ~/.config/sketchybar/plugins/menubar_extras.swift -o "$EXTRAS" 2>>/tmp/sketchybar_menubar.log
+rm -f "$EXTRAS.list"
 
 sketchybar -m --add item ice_toggle right \
               --set ice_toggle icon="<" \
@@ -466,14 +483,15 @@ sketchybar -m --add item fullscreen left \
                                script="~/.config/sketchybar/plugins/fullscreen.sh" \
               --subscribe fullscreen front_app_switched space_change display_change
 
-# Clicking empty bar space hides every item behind the bar background; restack.sh
-# fixes it once the mouse leaves.
-# ponytail: fixes on mouse exit, not on the click itself; sketchybar has no bar-click event
-sketchybar -m --add item bar_restack left \
-              --set bar_restack drawing=off \
-                                updates=on \
-                                script="~/.config/sketchybar/plugins/restack.sh" \
-              --subscribe bar_restack mouse.exited.global
+# The bar and item windows share one window level, so a click on empty bar space
+# raised the opaque bar window over every item (bar went black). This transparent
+# bracket spans logo..clock between the two: it takes those clicks instead, and when
+# it gets raised nothing shows. Sketchybar routes bracket clicks to the item under
+# the pointer, so items stay clickable.
+sketchybar -m --add bracket click_catcher edge_left edge_right \
+              --set click_catcher background.drawing=on \
+                                  background.color=0x00000000 \
+                                  background.height=$HEIGHT
 
 ############## FINALIZING THE SETUP ##############
 sketchybar --bar topmost=on
