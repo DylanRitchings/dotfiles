@@ -42,6 +42,14 @@ POPUP_STYLE=(popup.background.color=$POPUP_BG
              popup.y_offset=4
              popup.height=30)
 
+# Right-side status icons: one size, centred in a fixed width (SF Symbols draw wider
+# than their advance, so auto width clips them). Each item sets icon.width to its
+# glyph's ink width + STATUS_GAP, which spaces all the glyphs STATUS_GAP apart.
+STATUS_GAP=12
+STATUS_ICON=(icon.font="$SYMBOL_FONT" icon.align=center
+             icon.padding_left=0 icon.padding_right=0 label.drawing=off
+             padding_left=0 padding_right=0)
+
 # Popup row: primary text in icon, secondary in label. Pass after --set <row>.
 ROW_STYLE=(icon.font="$TEXT_FONT" icon.color=$TEXT icon.padding_left=14 icon.padding_right=10
            label.font="$TEXT_FONT" label.color=$TEXT_2 label.padding_right=14)

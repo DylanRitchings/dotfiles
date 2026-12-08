@@ -11,6 +11,16 @@ sketchybar --hotload on
 [ -n "$SKETCHYBARRC_LOCKED" ] || SKETCHYBARRC_LOCKED=1 exec /usr/bin/lockf -k "/tmp/sketchybarrc_$USER.lock" "$0" "$@"
 sketchybar --remove '/.*/'
 
+# Compiled helpers (plugins/*.swift -> $BIN<name>), rebuilt only when the source changes.
+# Swift instead of osascript/bash keeps the polled and per-click work to ~1ms.
+BIN="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_"
+for src in ~/.config/sketchybar/plugins/*.swift; do
+  out="$BIN$(basename "$src" .swift)"
+  [ "$out" -nt "$src" ] || swiftc -O "$src" -o "$out" 2>>/tmp/sketchybar_build.log
+done
+EXTRAS="${BIN}menubar_extras"
+rm -f "${BIN}fullscreen.state" # bar starts shown
+
 ############## BAR ##############
 # Edge padding comes from the empty edge_left/edge_right items instead, so the
 # click_catcher bracket (end of file) can span the whole bar
@@ -49,18 +59,23 @@ for sid in {1..9}; do
                               associated_space=$sid \
                               associated_display=1 \
                               icon.font="$BOLD_FONT" \
+                              icon.highlight_color=$TEXT \
                               icon.padding_left=8 \
                               icon.padding_right=8 \
                               label.font="$APP_FONT" \
-                              label.y_offset=-1 \
                               background.height=$PILL_HEIGHT \
                               background.corner_radius=$RADIUS \
                               padding_left=2 \
                               padding_right=2 \
-                              script="~/.config/sketchybar/plugins/space_windows.sh" \
-                              click_script="~/.config/sketchybar/plugins/change_space.sh $sid" \
-             --subscribe space.$sid space_windows_change space_change
+                              click_script="~/.config/sketchybar/plugins/change_space.sh $sid"
 done
+# space_windows.sh updates all nine pills in one go, so one item runs it (not nine).
+# AeroSpace also calls it directly on workspace change (aerospace/auto-split.sh).
+sketchybar --add item spaces left \
+           --set spaces drawing=off \
+                        updates=on \
+                        script="~/.config/sketchybar/plugins/space_windows.sh" \
+           --subscribe spaces space_windows_change space_change
 
 ############## LAYOUT ##############
 
@@ -149,35 +164,35 @@ sketchybar -m --add item alacritty_opacity left \
 # Added right to left. Status icons are SF Symbols at one size and spacing.
 
 sketchybar -m --add item clock right \
-              --set clock update_freq=1 \
-                          script="~/.config/sketchybar/plugins/clock.sh" \
+              --set clock script="~/.config/sketchybar/plugins/clock.sh" \
                           icon.drawing=off \
                           label.font="$BOLD_FONT" \
                           padding_left=8 \
-                          padding_right=8
+                          padding_right=8 \
+              --subscribe clock system_woke
 
 # macOS 27 draws menu bar extras inside MenuBarAgent, so aliases of them render empty
 sketchybar -m --add item battery right \
-              --set battery update_freq=30 \
+              --set battery update_freq=120 \
                             icon.font="$TEXT_FONT" \
                             icon.color=$TEXT_2 \
                             icon.padding_right=5 \
                             label.font="$FONT:Regular:15.0" \
+                            label.padding_right=3 \
                             script="~/.config/sketchybar/plugins/power.sh" \
-                            padding_left=8 \
-                            padding_right=8 \
+                            padding_left=$((STATUS_GAP / 2)) \
+                            padding_right=1 \
                             click_script="open -a 'coconutBattery'" \
               --subscribe battery front_app_switched power_source_change
 
 sketchybar -m --add item sysinfo right \
               --set sysinfo icon=$SF_GAUGE \
-                            label.drawing=off \
-                            padding_left=6 \
-                            padding_right=6 \
+                            "${STATUS_ICON[@]}" \
+                            icon.width=$((14 + STATUS_GAP)) \
                             script="~/.config/sketchybar/plugins/sysinfo.sh" \
                             popup.align=right \
                             "${POPUP_STYLE[@]}" \
-              --subscribe sysinfo mouse.clicked mouse.exited.global
+              --subscribe sysinfo mouse.clicked
 
 # key | name | what clicking opens
 SYSINFO=(
@@ -197,34 +212,36 @@ done
 
 sketchybar -m --add item control_center right \
               --set control_center icon=$SF_CONTROL_CENTRE \
-                                   label.drawing=off \
-                                   padding_left=6 \
-                                   padding_right=6 \
+                                   "${STATUS_ICON[@]}" \
+                                   icon.width=$((16 + STATUS_GAP)) \
                                    click_script="osascript -e 'tell application \"System Events\" to tell process \"MenuBarAgent\" to perform action \"AXPress\" of menu bar item 1 of group 5 of menu bar 1'"
 
-# "<" lists the real menu bar extras via a small compiled helper (rebuilt when its source changes)
-EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras"
-[ "$EXTRAS" -nt ~/.config/sketchybar/plugins/menubar_extras.swift ] \
-  || swiftc -O ~/.config/sketchybar/plugins/menubar_extras.swift -o "$EXTRAS" 2>>/tmp/sketchybar_menubar.log
-rm -f "$EXTRAS.shown" # the reload removed the popup rows
+rm -f "$EXTRAS.shown" # the reload removed the "<" popup rows
 
 sketchybar -m --add item ice_toggle right \
               --set ice_toggle icon=$SF_CHEVRON_LEFT \
-                               icon.font="$FONT:Semibold:12.0" \
-                               label.drawing=off \
-                               padding_left=6 \
-                               padding_right=6 \
+                               "${STATUS_ICON[@]}" \
+                               icon.width=$((2 + STATUS_GAP)) \
                                script="~/.config/sketchybar/plugins/menubar_menu.sh" \
                                popup.align=right \
                                "${POPUP_STYLE[@]}" \
-              --subscribe ice_toggle mouse.clicked mouse.exited.global
+              --subscribe ice_toggle mouse.clicked
 
-# updates=on so it still runs while the bar is hidden; the poll catches apps going fullscreen without switching focus
+# Close the "≡" and "<" popups when the mouse leaves the bar and popups: one inline
+# sketchybar call instead of running both popup scripts on every exit.
+sketchybar -m --add item popup_closer right \
+              --set popup_closer drawing=off \
+                                 updates=on \
+                                 script="sketchybar --set sysinfo popup.drawing=off --set ice_toggle popup.drawing=off" \
+              --subscribe popup_closer mouse.exited.global
+
+# updates=on so it still runs while the bar is hidden; the poll catches apps going
+# fullscreen without switching focus. plugins/fullscreen.swift, ~1ms per run.
 sketchybar -m --add item fullscreen left \
               --set fullscreen drawing=off \
                                updates=on \
                                update_freq=5 \
-                               script="~/.config/sketchybar/plugins/fullscreen.sh" \
+                               script="${BIN}fullscreen" \
               --subscribe fullscreen front_app_switched space_change display_change
 
 # The bar and item windows share one window level, so a click on empty bar space
