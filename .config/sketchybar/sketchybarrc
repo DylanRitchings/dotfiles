@@ -178,6 +178,38 @@ sketchybar -m --add item battery right \
               click_script="open -a 'coconutBattery'" \
               --subscribe battery front_app_switched power_source_change
 
+sketchybar -m --add item sysinfo right \
+              --set sysinfo icon="≡" \
+                            icon.font="SF Pro:Regular:15.0" \
+                            label.drawing=off \
+                            padding_left=4 \
+                            padding_right=4 \
+                            script="~/.config/sketchybar/plugins/sysinfo.sh" \
+                            popup.align=right \
+                            popup.background.color=0xFF1A1A1A \
+                            popup.background.border_color=0xFF444444 \
+                            popup.background.border_width=1 \
+                            popup.background.corner_radius=6 \
+              --subscribe sysinfo mouse.clicked mouse.exited.global
+
+# key | name | what clicking opens
+SYSINFO=(
+  "cpu|CPU|open -a 'Activity Monitor'"
+  "mem|Memory|open -a 'Activity Monitor'"
+  "disk|Disk|open 'x-apple.systempreferences:com.apple.settings.Storage'"
+  "batt|Battery|open 'x-apple.systempreferences:com.apple.Battery-Settings.extension'"
+)
+for entry in "${SYSINFO[@]}"; do
+  IFS='|' read -r key name action <<< "$entry"
+  sketchybar -m --add item "sysinfo.$key" popup.sysinfo \
+                --set "sysinfo.$key" icon="$name" \
+                                     icon.width=90 \
+                                     icon.padding_left=10 \
+                                     label.color=0xFF888888 \
+                                     label.padding_right=10 \
+                                     click_script="sketchybar --set sysinfo popup.drawing=off; $action"
+done
+
 sketchybar -m --add item control_center right \
               --set control_center icon="●" \
                           icon.color=0xFFFFFFFF \
