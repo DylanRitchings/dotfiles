@@ -241,7 +241,7 @@ sketchybar -m --add alias "Stats,Battery" right \
 EXTRAS="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras"
 [ "$EXTRAS" -nt ~/.config/sketchybar/plugins/menubar_extras.swift ] \
   || swiftc -O ~/.config/sketchybar/plugins/menubar_extras.swift -o "$EXTRAS" 2>>/tmp/sketchybar_menubar.log
-rm -f "$EXTRAS.list"
+rm -f "$EXTRAS.shown" # the reload removed the popup rows
 
 sketchybar -m --add item ice_toggle right \
               --set ice_toggle icon="<" \

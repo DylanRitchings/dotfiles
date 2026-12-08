@@ -1,5 +1,5 @@
 // Real macOS menu bar extras, read straight from each app's AXExtrasMenuBar.
-//   menubar_extras list               -> "pid|name|bundle-id" per item, left to right
+//   menubar_extras list               -> "pid|name|bundle-id|key" per item, left to right
 //   menubar_extras press <pid> <name> -> open that item's menu below the bar
 // macOS 27 only exposes items in the overflow ("Show Hidden Menu Bar Items" chevron)
 // while it is expanded, so both commands expand it briefly and collapse it again.
@@ -106,15 +106,20 @@ if args.count == 4, args[1] == "press", let pid = pid_t(args[2]) {
 }
 
 var seen = Set<String>()
-var rows: [(x: CGFloat, line: String)] = []
+var rows: [(x: CGFloat, pid: pid_t, name: String, bundle: String)] = []
 func collect() {
     for (app, el) in all() {
-        let line = "\(app.processIdentifier)|\(name(el, app))|\(app.bundleIdentifier ?? "")"
-        if seen.insert(line).inserted { rows.append((x(el), line)) }
+        let n = name(el, app), b = app.bundleIdentifier ?? ""
+        if seen.insert("\(app.processIdentifier)|\(n)").inserted { rows.append((x(el), app.processIdentifier, n, b)) }
     }
 }
 collect()
 toggleOverflow()
 collect()
 toggleOverflow()
-for r in rows.sorted(by: { $0.x < $1.x }) { print(r.line) }
+// Last field is the key used to remember hidden items: the bundle id alone when the
+// app has one item (names like "AeroSpace – 2" change), else bundle id + name.
+let perApp = Dictionary(grouping: rows, by: { $0.pid }).mapValues { $0.count }
+for r in rows.sorted(by: { $0.x < $1.x }) {
+    print("\(r.pid)|\(r.name)|\(r.bundle)|\(perApp[r.pid]! > 1 ? "\(r.bundle):\(r.name)" : r.bundle)")
+}
