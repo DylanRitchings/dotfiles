@@ -21,6 +21,8 @@ after-startup-command = [
   # Raycast opens apps as a new window on the current workspace instead of jumping to theirs
   # Compiled rather than run with `swift`: the interpreter idles at ~230MB and 1% CPU
   'exec-and-forget pkill -f new-window-watcher; /usr/bin/swiftc -O -o /tmp/new-window-watcher ${HOME}/dev/repos/dotfiles/.config/raycast/new-window-watcher.swift && /tmp/new-window-watcher',
+  # Puts windows back on their workspaces after sleep (macOS piles them onto one)
+  'exec-and-forget pkill -f /tmp/sleep-watcher; /usr/bin/swiftc -O -o /tmp/sleep-watcher ${HOME}/dev/repos/dotfiles/.config/aerospace/sleep-watcher.swift && /tmp/sleep-watcher',
 ]
 
 exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
