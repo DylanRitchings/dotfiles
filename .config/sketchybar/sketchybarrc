@@ -37,7 +37,7 @@ sketchybar -m --default updates=when_shown \
                         icon.font="$SYMBOL_FONT" \
                         icon.color=$TEXT \
                         icon.highlight_color=$ACCENT \
-                        label.font="$TEXT_FONT" \
+                        label.font="$BAR_TEXT_FONT" \
                         label.color=$TEXT \
                         label.highlight_color=$ACCENT
 
@@ -46,7 +46,7 @@ sketchybar -m --add item edge_left left --set edge_left width=14 \
 
 sketchybar -m --add item logo left \
               --set logo icon=$SF_APPLE \
-                         icon.font="$FONT:Medium:15.0" \
+                         icon.font="$FONT:Medium:16.0" \
                          label.drawing=off \
                          padding_right=10 \
                          click_script="~/.config/sketchybar/plugins/app_menu.sh"
@@ -58,7 +58,7 @@ for sid in {1..9}; do
              --set space.$sid icon=$sid \
                               associated_space=$sid \
                               associated_display=1 \
-                              icon.font="$BOLD_FONT" \
+                              icon.font="$BAR_BOLD_FONT" \
                               icon.highlight_color=$TEXT \
                               icon.padding_left=8 \
                               icon.padding_right=8 \
@@ -84,11 +84,11 @@ sketchybar -m --add event layout_change
 
 sketchybar -m --add item layout left \
               --set layout icon=$SF_LAYOUT \
-                           icon.font="$FONT:Medium:12.0" \
+                           icon.font="$SYMBOL_FONT" \
                            icon.color=$TEXT_2 \
-                           icon.padding_left=10 \
+                           icon.padding_left=8 \
                            icon.padding_right=6 \
-                           label.padding_right=10 \
+                           label.padding_right=9 \
                            background.color=$SURFACE \
                            background.height=$PILL_HEIGHT \
                            background.corner_radius=$RADIUS \
@@ -166,7 +166,7 @@ sketchybar -m --add item alacritty_opacity left \
 sketchybar -m --add item clock right \
               --set clock script="~/.config/sketchybar/plugins/clock.sh" \
                           icon.drawing=off \
-                          label.font="$BOLD_FONT" \
+                          label.font="$BAR_BOLD_FONT" \
                           padding_left=8 \
                           padding_right=8 \
               --subscribe clock system_woke
@@ -174,10 +174,10 @@ sketchybar -m --add item clock right \
 # macOS 27 draws menu bar extras inside MenuBarAgent, so aliases of them render empty
 sketchybar -m --add item battery right \
               --set battery update_freq=120 \
-                            icon.font="$TEXT_FONT" \
+                            icon.font="$BAR_TEXT_FONT" \
                             icon.color=$TEXT_2 \
                             icon.padding_right=5 \
-                            label.font="$FONT:Regular:15.0" \
+                            label.font="$FONT:Regular:14.0" \
                             label.padding_right=3 \
                             script="~/.config/sketchybar/plugins/power.sh" \
                             padding_left=$((STATUS_GAP / 2)) \

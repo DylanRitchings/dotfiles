@@ -2,8 +2,8 @@
 # Design tokens shared by sketchybarrc and the plugins (macOS dark system colours,
 # SF Pro + SF Symbols). Change the look here, not in the scripts.
 
-BAR_HEIGHT=33
-PILL_HEIGHT=22
+BAR_HEIGHT=34     # even: pills (centred at height/2) sit exactly mid-bar
+PILL_HEIGHT=23     # odd, so it centres exactly in the 33pt bar
 RADIUS=6           # pills
 POPUP_RADIUS=10
 
@@ -20,11 +20,15 @@ GREEN=0xFF30D158
 RED=0xFFFF453A
 
 FONT="SF Pro"
-TEXT_FONT="$FONT:Medium:13.0"
-BOLD_FONT="$FONT:Semibold:13.0"
-SMALL_FONT="$FONT:Semibold:11.0"
+# Bar text is 14pt: sketchybar rounds text to whole points, and at 14pt in the 34pt
+# bar the caps, digits, app icons and symbols all centre exactly on the bar's middle
+# (17.0pt, measured); at 13pt they sat 0.5pt low. Popups use 13pt.
+BAR_TEXT_FONT="$FONT:Medium:14.0"
+BAR_BOLD_FONT="$FONT:Semibold:14.0"
+APP_FONT="sketchybar-app-font:Regular:14.0"
 SYMBOL_FONT="$FONT:Medium:14.0"
-APP_FONT="sketchybar-app-font:Regular:13.0"
+TEXT_FONT="$FONT:Medium:13.0"
+SMALL_FONT="$FONT:Semibold:11.0"
 
 # SF Symbols (private-use codepoints in SF Pro)
 SF_APPLE=􀣺
