@@ -46,7 +46,7 @@ sketchybar -m --add item edge_left left --set edge_left width=14 \
 
 sketchybar -m --add item logo left \
               --set logo icon=$SF_APPLE \
-                         icon.font="$FONT:Medium:16.0" \
+                         icon.font="$FONT:Medium:15.0" \
                          label.drawing=off \
                          padding_right=10 \
                          click_script="~/.config/sketchybar/plugins/app_menu.sh"
@@ -84,7 +84,7 @@ sketchybar -m --add event layout_change
 
 sketchybar -m --add item layout left \
               --set layout icon=$SF_LAYOUT \
-                           icon.font="$SYMBOL_FONT" \
+                           icon.font="$FONT:Medium:12.0" \
                            icon.color=$TEXT_2 \
                            icon.padding_left=8 \
                            icon.padding_right=6 \
@@ -177,7 +177,7 @@ sketchybar -m --add item battery right \
                             icon.font="$BAR_TEXT_FONT" \
                             icon.color=$TEXT_2 \
                             icon.padding_right=5 \
-                            label.font="$FONT:Regular:14.0" \
+                            label.font="$FONT:Regular:15.0" \
                             label.padding_right=3 \
                             script="~/.config/sketchybar/plugins/power.sh" \
                             padding_left=$((STATUS_GAP / 2)) \
