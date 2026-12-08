@@ -96,7 +96,8 @@ sketchybar -m --add item layout left \
                            script="~/.config/sketchybar/plugins/layout.sh" \
                            popup.align=left \
                            "${POPUP_STYLE[@]}" \
-              --subscribe layout layout_change front_app_switched space_change mouse.clicked mouse.exited.global
+              --subscribe layout layout_change space_change mouse.clicked mouse.exited.global
+# (no front_app_switched: AeroSpace's on-focus-changed already sends layout_change)
 
 # key (set_layout.sh argument) | name | binding (⌘ = right cmd, which Karabiner maps to ctrl+opt+shift)
 # Names must match the case in plugins/layout.sh

@@ -16,10 +16,15 @@ behind=$("$AEROSPACE" list-windows --workspace focused --format '%{app-name}|%{a
   awk -F'|' '$1 == "Alacritty" && ($3 == "floating" || $3 ~ /_accordion$/ || $4 == "true") {print $2}')
 
 for pid in $pids; do
+  want=reset
+  grep -qx "$pid" <<< "$behind" && want=opaque
+  # Runs on every focus/workspace change: only message a process when its state changes
+  state="${SOCKDIR}sketchybar_alacritty_$pid.state"
+  [ "$(cat "$state" 2>/dev/null)" = "$want" ] && continue
   export ALACRITTY_SOCKET="${SOCKDIR}Alacritty-$pid.sock"
-  if grep -qx "$pid" <<< "$behind"; then
-    "$ALACRITTY" msg config -w -1 window.opacity=1
+  if [ "$want" = opaque ]; then
+    "$ALACRITTY" msg config -w -1 window.opacity=1 && echo "$want" > "$state"
   else
-    "$ALACRITTY" msg config -w -1 -r
+    "$ALACRITTY" msg config -w -1 -r && echo "$want" > "$state"
   fi
 done

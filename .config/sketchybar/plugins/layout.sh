@@ -21,8 +21,11 @@ fi
 [ "$SENDER" = "mouse.exited.global" ] && exit 0
 
 # Workspace layout from tile.sh, unless the focused window floats or is fullscreen
-read -r win fs <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen}' 2>/dev/null)"
-current=$(cat "/tmp/aerospace-tile-$USER/$("$AEROSPACE" list-workspaces --focused).layout" 2>/dev/null)
+# One AeroSpace query (it's busy during workspace switches); the second only runs on
+# an empty workspace, where there's no focused window to report its workspace
+read -r win fs ws <<< "$("$AEROSPACE" list-windows --focused --format '%{window-layout} %{window-is-fullscreen} %{workspace}' 2>/dev/null)"
+[ -n "$ws" ] || ws=$("$AEROSPACE" list-workspaces --focused)
+current=$(cat "/tmp/aerospace-tile-$USER/$ws.layout" 2>/dev/null)
 [ -n "$current" ] || current=spiral # tile.sh's default
 [ "$win" = "floating" ] && current=floating
 [ "$fs" = "true" ] && current=fullscreen
