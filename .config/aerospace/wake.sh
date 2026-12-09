@@ -1,28 +1,35 @@
 #!/bin/bash
-# Run by sleep-watcher on wake: put every window back on the workspace sleep.sh saved.
+# Run by sleep-watcher on wake, screen wake and unlock. Windows come back one by one (some only
+# after unlock) and AeroSpace piles them onto the focused workspace, so move each window to its
+# saved workspace as it reappears. Watches until 60s after the last wake/unlock, then lets
+# save.sh record again.
+aero=/opt/homebrew/bin/aerospace
+log=/tmp/sleepwatcher.log
+touch /tmp/aerospace_wake_trigger
+/usr/bin/shlock -f /tmp/aerospace_wake.lock -p $$ || exit 0   # one already running; it sees the new trigger
+trap 'rm -f /tmp/aerospace_wake.lock /tmp/aerospace_frozen' EXIT
+[ -f /tmp/aerospace_layout ] || exit 0
+echo "$(date): wake" >> $log
 
-echo "$(date): wake triggered" >> /tmp/sleepwatcher.log
-[ -f /tmp/aerospace_layout ] || { echo "no layout" >> /tmp/sleepwatcher.log; exit 0; }
-
-for i in {1..30}; do
-    count=$(/opt/homebrew/bin/aerospace list-windows --all --count 2>/dev/null)
-    [ -n "$count" ] && [ "$count" -gt 0 ] && break
-    sleep 1
-done
-
-echo "$(date): windows visible after $i attempts" >> /tmp/sleepwatcher.log
-echo "=== state on wake ===" >> /tmp/sleepwatcher.log
-/opt/homebrew/bin/aerospace list-windows --all --format "%{window-id} %{workspace} %{app-name}" >> /tmp/sleepwatcher.log 2>/dev/null
-
-while IFS=' ' read -r window_id workspace; do
-    /opt/homebrew/bin/aerospace move-node-to-workspace --window-id "$window_id" "$workspace" 2>/dev/null
-done < /tmp/aerospace_layout
-
+seen=" "
 focused=$(cat /tmp/aerospace_focused_workspace 2>/dev/null)
-[ -n "$focused" ] && /opt/homebrew/bin/aerospace workspace "$focused" 2>/dev/null
-
-echo "=== state after restore ===" >> /tmp/sleepwatcher.log
-/opt/homebrew/bin/aerospace list-windows --all --format "%{window-id} %{workspace} %{app-name}" >> /tmp/sleepwatcher.log 2>/dev/null
-
-AEROSPACE_FOCUSED_WORKSPACE="$focused" \
-    "$HOME/.config/sketchybar/plugins/space_windows.sh"
+while [ $(( $(date +%s) - $(stat -f %m /tmp/aerospace_wake_trigger) )) -lt 60 ]; do
+    moved=0
+    while read -r id ws; do
+        [[ $seen == *" $id "* ]] && continue
+        seen+="$id "
+        want=$(awk -v id="$id" '$1 == id { print $2; exit }' /tmp/aerospace_layout)
+        if [ -n "$want" ] && [ "$want" != "$ws" ]; then
+            $aero move-node-to-workspace --window-id "$id" "$want" 2>/dev/null && moved=1
+            echo "  $(date +%T) window $id: $ws -> $want" >> $log
+        fi
+    done < <($aero list-windows --all --format "%{window-id} %{workspace}" 2>/dev/null)
+    if [ $moved = 1 ]; then
+        # Put focus back once, the first time windows return; later moves don't yank you around
+        [ -n "$focused" ] && $aero workspace "$focused" 2>/dev/null
+        focused=
+        AEROSPACE_FOCUSED_WORKSPACE="$($aero list-workspaces --focused)" "$HOME/.config/sketchybar/plugins/space_windows.sh"
+    fi
+    sleep 2
+done
+echo "$(date): wake done" >> $log

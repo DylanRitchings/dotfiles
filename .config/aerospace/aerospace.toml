@@ -22,14 +22,14 @@ after-startup-command = [
   # Compiled rather than run with `swift`: the interpreter idles at ~230MB and 1% CPU
   'exec-and-forget pkill -f new-window-watcher; /usr/bin/swiftc -O -o /tmp/new-window-watcher ${HOME}/dev/repos/dotfiles/.config/raycast/new-window-watcher.swift && /tmp/new-window-watcher',
   # Puts windows back on their workspaces after sleep (macOS piles them onto one)
-  'exec-and-forget pkill -f /tmp/sleep-watcher; /usr/bin/swiftc -O -o /tmp/sleep-watcher ${HOME}/dev/repos/dotfiles/.config/aerospace/sleep-watcher.swift && /tmp/sleep-watcher',
+  'exec-and-forget pkill -f /tmp/sleep-watcher; rm -f /tmp/aerospace_frozen; /usr/bin/swiftc -O -o /tmp/sleep-watcher ${HOME}/dev/repos/dotfiles/.config/aerospace/sleep-watcher.swift && /tmp/sleep-watcher',
 ]
 
 exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-split.sh']
 
 # tile.sh re-forms the workspace layout after a window closes (no-op when already in shape).
 # The hook fires while a closed window is still in the tree, so give it a moment.
-on-focus-changed = ['exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change; sleep 0.3; ${HOME}/.config/sketchybar/plugins/tile.sh']
+on-focus-changed = ['exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change; ${HOME}/dev/repos/dotfiles/.config/aerospace/save.sh & sleep 0.3; ${HOME}/.config/sketchybar/plugins/tile.sh']
 
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]

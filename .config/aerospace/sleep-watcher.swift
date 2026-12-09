@@ -1,23 +1,27 @@
-// macOS piles every window onto one workspace after sleep. Save each window's
-// workspace on sleep (sleep.sh) and put them back on wake (wake.sh).
+// macOS drops windows from AeroSpace while the screen is off, and they come back piled onto one
+// workspace. save.sh keeps the window -> workspace layout current while awake; this freezes it
+// when the screen sleeps or locks, and runs wake.sh to put the windows back afterwards.
 import Foundation
 import AppKit
 
-let dir = NSHomeDirectory() + "/dev/repos/dotfiles/.config/aerospace/"
+let wakeScript = NSHomeDirectory() + "/dev/repos/dotfiles/.config/aerospace/wake.sh"
 
-func run(_ script: String) {
-    let t = Process()
-    t.executableURL = URL(fileURLWithPath: dir + script)
-    try? t.run()
-    t.waitUntilExit()
-}
+func freeze() { FileManager.default.createFile(atPath: "/tmp/aerospace_frozen", contents: nil) }
+func wake() { try? Process.run(URL(fileURLWithPath: wakeScript), arguments: []) }
 
 // NSApplication.shared connects to the Aqua session so the sleep/wake notifications arrive
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 
-let nc = NSWorkspace.shared.notificationCenter
-nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: nil) { _ in run("sleep.sh") }
-nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: nil) { _ in run("wake.sh") }
+let ws = NSWorkspace.shared.notificationCenter
+let dist = DistributedNotificationCenter.default()
+for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification] {
+    ws.addObserver(forName: name, object: nil, queue: nil) { _ in freeze() }
+}
+dist.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: nil) { _ in freeze() }
+for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+    ws.addObserver(forName: name, object: nil, queue: nil) { _ in wake() }
+}
+dist.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: nil) { _ in wake() }
 
 app.run()
