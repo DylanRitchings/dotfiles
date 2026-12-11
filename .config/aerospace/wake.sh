@@ -6,6 +6,12 @@
 aero=${AERO:-/opt/homebrew/bin/aerospace}   # AERO: stub for testing
 log=/tmp/sleepwatcher.log
 touch /tmp/aerospace_wake_trigger
+# Redraw sketchybar now rather than on its next 5s fullscreen poll / next focus change:
+# the lock screen can leave the bar hidden as "fullscreen", and the pills stale.
+fullscreen="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_fullscreen"
+echo "  $(date +%T) trigger, bar hidden=$(cat "${fullscreen}.state" 2>/dev/null)" >> /tmp/sleepwatcher.log
+"$fullscreen"
+"$HOME/.config/sketchybar/plugins/space_windows.sh" &
 /usr/bin/shlock -f /tmp/aerospace_wake.lock -p $$ || exit 0   # one already running; it sees the new trigger
 trap 'rm -f /tmp/aerospace_wake.lock /tmp/aerospace_frozen' EXIT
 [ -f /tmp/aerospace_layout ] || exit 0
@@ -19,7 +25,7 @@ while [ $(( $(date +%s) - $(stat -f %m /tmp/aerospace_wake_trigger) )) -lt 60 ];
     moved=0
     cur=$($aero list-windows --all --format "%{window-id} %{workspace}" 2>/dev/null)
     state=$(echo $cur)
-    [ "$state" != "$last" ] && echo "  $(date +%T) windows: $state" >> $log
+    [ "$state" != "$last" ] && echo "  $(date +%T) windows: $state (bar hidden=$(cat "${fullscreen}.state" 2>/dev/null))" >> $log
     last=$state
     present=" "
     while read -r id ws; do
