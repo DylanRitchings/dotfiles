@@ -31,6 +31,11 @@ exec-on-workspace-change =['/bin/bash', '-c', '${HOME}/.config/aerospace/auto-sp
 # The hook fires while a closed window is still in the tree, so give it a moment.
 on-focus-changed = ['exec-and-forget /run/current-system/sw/bin/sketchybar --trigger layout_change; ${HOME}/dev/repos/dotfiles/.config/aerospace/save.sh & sleep 0.3; ${HOME}/.config/sketchybar/plugins/tile.sh']
 
+# The macOS menu bar auto-hides (nix: _HIHideMenuBar), but the notch keeps the top 32pt
+# reserved anyway; 1 more clears sketchybar's 33pt (BAR_HEIGHT)
+[gaps]
+outer.top = 1
+
 # System Settings has a fixed-size window, so AeroSpace floats it as a dialog
 [[on-window-detected]]
 if.app-id = 'com.apple.systempreferences'
