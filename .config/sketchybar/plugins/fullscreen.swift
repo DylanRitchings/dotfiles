@@ -21,10 +21,21 @@ let full = displays.prefix(Int(count)).map(CGDisplayBounds).contains { d in
     frame.intersects(d) && frame.minY <= d.minY && frame.height >= d.height
 }
 
-let want = full ? "on" : "off"
+// Waking up, windows briefly come back display-sized before AeroSpace re-tiles them, which hid the
+// bar for a few seconds. Keep it shown while AeroSpace's wake handling runs (aerospace/wake.sh).
+let waking = FileManager.default.fileExists(atPath: "/tmp/aerospace_frozen")
+let want = full && !waking ? "on" : "off"
 let state = URL(fileURLWithPath: NSTemporaryDirectory() + "sketchybar_fullscreen.state") // cleared by sketchybarrc
 if (try? String(contentsOf: state, encoding: .utf8)) == want { exit(0) }
 try? want.write(to: state, atomically: true, encoding: .utf8)
+// Log what hides the bar, to catch any other false fullscreen
+if want == "on", let log = FileHandle(forWritingAtPath: "/tmp/sketchybar_fullscreen.log") ?? {
+    FileManager.default.createFile(atPath: "/tmp/sketchybar_fullscreen.log", contents: nil)
+    return FileHandle(forWritingAtPath: "/tmp/sketchybar_fullscreen.log")
+}() {
+    log.seekToEndOfFile()
+    log.write("\(Date()) hidden for \(front?[kCGWindowOwnerName as String] ?? "?") \(frame)\n".data(using: .utf8)!)
+}
 let p = Process()
 p.executableURL = URL(fileURLWithPath: "/run/current-system/sw/bin/sketchybar")
 p.arguments = ["--bar", "hidden=\(want)"]
