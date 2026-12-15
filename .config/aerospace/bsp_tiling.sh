@@ -22,10 +22,7 @@ $aero subscribe window-detected --no-send-initial | while read -r event; do
   [[ $event =~ \"workspace\":\"([^\"]*)\" ]] && [ "${BASH_REMATCH[1]}" = "$want" ] && continue
   $aero move-node-to-workspace --window-id "$id" "$want" 2>/dev/null
   echo "  $(date +%T) window $id: ${BASH_REMATCH[1]} -> $want" >> $log
-  # After a wake, put focus back on the pre-sleep workspace once (wake.sh leaves its name)
-  if f=$(cat /tmp/aerospace_refocus 2>/dev/null); then
-    rm -f /tmp/aerospace_refocus
-    $aero workspace "$f" 2>/dev/null
-  fi
-  AEROSPACE_FOCUSED_WORKSPACE="$($aero list-workspaces --focused)" "$HOME/.config/sketchybar/plugins/space_windows.sh"
+  # Windows pile onto the workspace you're on, so focus is already right: don't switch workspace.
+  # Background the bar redraw so the next returning window is moved without waiting on it.
+  AEROSPACE_FOCUSED_WORKSPACE="$($aero list-workspaces --focused)" "$HOME/.config/sketchybar/plugins/space_windows.sh" &
 done
