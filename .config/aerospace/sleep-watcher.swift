@@ -1,6 +1,6 @@
 // macOS drops windows from AeroSpace while the screen is off, and they come back piled onto one
 // workspace. save.sh keeps the window -> workspace layout current while awake; this freezes it
-// when the screen sleeps or locks, and runs wake.sh to put the windows back afterwards.
+// when the screen sleeps or locks, and runs wake.sh on wake/unlock (bsp_tiling.sh moves the windows back).
 import Foundation
 import AppKit
 
