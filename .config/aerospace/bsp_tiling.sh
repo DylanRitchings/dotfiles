@@ -10,6 +10,13 @@
 aero=${AERO:-/opt/homebrew/bin/aerospace}   # AERO: stub for testing
 log=/tmp/sleepwatcher.log
 pkill -f "aerospace subscribe window-detected"
+pkill -f "aerospace subscribe focused-workspace-changed"
+
+# Diagnostics: who switches workspace after a wake? Logs focus/workspace changes and key bindings
+# while wake.sh has save.sh frozen (a workspace change with no binding before it isn't you).
+$aero subscribe focused-workspace-changed focus-changed binding-triggered --no-send-initial | while read -r event; do
+  [ -e /tmp/aerospace_frozen ] && echo "  $(date +%T) $event" >> $log
+done &
 
 $aero subscribe window-detected --no-send-initial | while read -r event; do
   [[ $event =~ \"windowId\":([0-9]+) ]] || continue
