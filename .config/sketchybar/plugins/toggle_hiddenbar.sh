@@ -5,7 +5,7 @@
 # ponytail: fixed timeout, restore on mouse-exit if it feels too short/long.
 
 press_chevron() {
-  osascript -e 'tell application "System Events" to tell process "MenuBarAgent" to perform action "AXPress" of last UI element of menu bar 1' >/dev/null
+  "$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras" overflow
 }
 
 exec 2>>/tmp/sketchybar_toggle.log

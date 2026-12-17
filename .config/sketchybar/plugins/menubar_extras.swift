@@ -8,6 +8,24 @@
 import AppKit
 import ApplicationServices
 
+// Permissions (Accessibility) belong to the "responsible" process, which for anything
+// sketchybar starts is sketchybar: a new nix store binary on every rebuild, so each
+// rebuild + restart silently revoked them. Re-spawn ourselves as our own responsible
+// process instead; sketchybarrc signs this binary with a stable self-signed cert,
+// so the one grant to it survives recompiles too.
+if getenv("SKETCHYBAR_HELPER_DISCLAIMED") == nil,
+   let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim") {
+    typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+    var attr: posix_spawnattr_t? = nil
+    posix_spawnattr_init(&attr)
+    _ = unsafeBitCast(sym, to: Disclaim.self)(&attr, 1)
+    setenv("SKETCHYBAR_HELPER_DISCLAIMED", "1", 1)
+    var pid: pid_t = 0, status: Int32 = 0
+    guard posix_spawn(&pid, Bundle.main.executablePath!, nil, &attr, CommandLine.unsafeArgv, environ) == 0 else { exit(1) }
+    waitpid(pid, &status, 0)
+    exit((status >> 8) & 0xff)
+}
+
 func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {
     var v: AnyObject?
     return AXUIElementCopyAttributeValue(el, name as CFString, &v) == .success ? v : nil
@@ -94,7 +112,32 @@ func find(_ pid: pid_t, _ n: String) -> AXUIElement? {
     return items(pid).first { name($0, app) == n }
 }
 
+// No osascript/System Events in sketchybar: that needs the Automation permission, which
+// macOS ties to the exact sketchybar binary, so every nix rebuild silently revoked it.
 let args = CommandLine.arguments
+if args.count == 2, args[1] == "trusted" { // debugging: is the Accessibility grant seen?
+    typealias Resp = @convention(c) (pid_t) -> pid_t
+    let resp = unsafeBitCast(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid"), to: Resp.self)
+    print("pid \(getpid()) responsible \(resp(getpid())) trusted \(AXIsProcessTrusted())")
+    exit(0)
+}
+if args.count == 2, args[1] == "overflow" { toggleOverflow(); exit(0) }
+if args.count == 2, args[1] == "apple-menu-key" { // ⌃⌥⇧M: Menuwhere's menu (the logo's click)
+    // A full press like a real keyboard's: modifiers down, M, all up
+    let src = CGEventSource(stateID: .hidSystemState)
+    let mods: [(CGKeyCode, CGEventFlags)] = [(59, .maskControl), (58, .maskAlternate), (56, .maskShift)]
+    var flags: CGEventFlags = []
+    func post(_ key: CGKeyCode, _ down: Bool) {
+        let e = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: down)
+        e?.flags = flags
+        e?.post(tap: .cghidEventTap)
+        usleep(5_000)
+    }
+    for (k, f) in mods { flags.insert(f); post(k, true) }
+    post(46, true); post(46, false)
+    for (k, f) in mods.reversed() { flags.remove(f); post(k, false) }
+    exit(0)
+}
 if args.count == 4, args[1] == "press", let pid = pid_t(args[2]) {
     if let el = find(pid, args[3]) {
         exit(AXUIElementPerformAction(el, kAXPressAction as CFString) == .success ? 0 : 1)

@@ -1,1 +1,1 @@
-osascript -e 'tell application "System Events" to keystroke "m" using {option down, shift down, control down}'
+"$(getconf DARWIN_USER_TEMP_DIR)sketchybar_menubar_extras" apple-menu-key

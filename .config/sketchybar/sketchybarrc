@@ -16,8 +16,14 @@ sketchybar --remove '/.*/'
 BIN="$(getconf DARWIN_USER_TEMP_DIR)sketchybar_"
 for src in ~/.config/sketchybar/plugins/*.swift; do
   out="$BIN$(basename "$src" .swift)"
-  [ "$out" -nt "$src" ] || swiftc -O "$src" -o "$out" 2>>/tmp/sketchybar_build.log
+  # built and signed beside it, then moved into place, so an unsigned binary never runs
+  [ "$out" -nt "$src" ] || { swiftc -O "$src" -o "$out.new" &&
+    codesign -f -s sketchybar-helpers -i "sketchybar.$(basename "$src" .swift)" "$out.new" &&
+    mv -f "$out.new" "$out"; } 2>>/tmp/sketchybar_build.log
 done
+# Signing identity for the helpers: a stable cert keeps their Accessibility grant across
+# recompiles (ad-hoc signatures change every build). Missing on a new machine -> see
+# /tmp/sketchybar_build.log and create it: CN=sketchybar-helpers, codeSigning EKU, login keychain.
 EXTRAS="${BIN}menubar_extras"
 rm -f "${BIN}fullscreen.state" # bar starts shown
 
@@ -215,7 +221,7 @@ sketchybar -m --add item control_center right \
               --set control_center icon=$SF_CONTROL_CENTRE \
                                    "${STATUS_ICON[@]}" \
                                    icon.width=$((16 + STATUS_GAP)) \
-                                   click_script="osascript -e 'tell application \"System Events\" to tell process \"MenuBarAgent\" to perform action \"AXPress\" of menu bar item 1 of group 5 of menu bar 1'"
+                                   click_script="$EXTRAS press \$(pgrep -x MenuBarAgent) 'Control Centre'"
 
 rm -f "$EXTRAS.shown" # the reload removed the "<" popup rows
 
