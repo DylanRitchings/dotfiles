@@ -42,6 +42,9 @@ explicit=$layout
 saved=$(cat "$STATE/$ws.layout" 2>/dev/null)
 [ -n "$layout" ] || layout=$saved
 [ -n "$layout" ] || layout=spiral
+# Main window on the right: these are built mirrored, the master-first order running right to left
+# (tree/dfs order is the reverse of $ord). Vertical layouts keep the master on top.
+mirrored() { case $1 in master|deck|columns|spiral|centered) return 0 ;; esac; return 1; }
 [ "$master" = "zoom" ] && master=$("$AEROSPACE" list-windows --focused --format '%{window-id}')
 
 signature() { "$AEROSPACE" list-windows --workspace focused --format '%{window-id} %{window-layout} %{window-parent-container-layout}'; }
@@ -85,7 +88,9 @@ if [ -n "$master" ]; then
   for id in "${ord[@]}"; do [ "$id" = "$master" ] || rest+=("$id"); done
   ord=("$master" "${rest[@]}")
 fi
-[ "$layout" = master ] && main=h_tiles stack=v_tiles fwd=right back=left || main=v_tiles stack=h_tiles fwd=down back=up
+# fwd/back: from the master towards the stack and back; toward: the swap that walks to the master slot
+[ "$layout" = master ] && main=h_tiles stack=v_tiles fwd=left back=right toward=dfs-next ||
+  main=v_tiles stack=h_tiles fwd=down back=up toward=dfs-prev
 
 # Is master/bstack in shape for $ord: master's parent is the root, the rest share the stack container?
 in_shape() {
@@ -115,7 +120,7 @@ if [ -z "$explicit$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ 
     old=${ord[1]}
     [ "$(signature | awk -v id="$master" '$1 == id {print $3}')" = "$stack" ] && [ "$n" -ge 3 ] &&
       "$AEROSPACE" move --window-id "$master" "$back"
-    for ((k = 0; k < n; k++)); do "$AEROSPACE" swap --window-id "$master" dfs-prev 2>/dev/null || break; done
+    for ((k = 0; k < n; k++)); do "$AEROSPACE" swap --window-id "$master" "$toward" 2>/dev/null || break; done
     if [ "$n" -ge 3 ] && [ "$(signature | awk -v id="$old" '$1 == id {print $3}')" = "$main" ]; then
       if signature | grep -v "^$master \|^$old " | grep -q " $stack\$"; then
         "$AEROSPACE" move --window-id "$old" "$fwd"
@@ -127,7 +132,7 @@ if [ -z "$explicit$rotate" ] && [ "$n" -gt 0 ] && { [ "$layout" = master ] || [ 
       "$AEROSPACE" focus --window-id "$master"
       # Where the old master and the stack end up depends on where AeroSpace
       # inserted the window, so read the real order off the screen: master,
-      # then the stack top-to-bottom (left-to-right for bstack).
+      # then the stack (left-to-right for bstack; bottom-to-top for the mirrored master).
       ord=($(osascript -l JavaScript - "$layout" "${ord[@]}" <<'JS'
 ObjC.import('CoreGraphics');
 function run(argv) {
@@ -136,7 +141,8 @@ function run(argv) {
   const pos = {};
   list.forEach(w => { w = w.js; const id = w.kCGWindowNumber.js; if (ids.includes(id)) pos[id] = w.kCGWindowBounds.js; });
   if (ids.some(id => !pos[id])) return ids.join(' ');
-  const key = id => bstack ? [pos[id].Y.js, pos[id].X.js] : [pos[id].X.js, pos[id].Y.js];
+  // master is mirrored: exactly the reverse of screen order, so rotating by swaps stays right
+  const key = id => bstack ? [pos[id].Y.js, pos[id].X.js] : [-pos[id].X.js, -pos[id].Y.js];
   return ids.slice().sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1]).join(' ');
 }
 JS
@@ -151,6 +157,8 @@ fi
 # spiral/vspiral, monocle/stacked) is one command: nested containers take the
 # opposite orientation of their parent (normalization in aerospace.toml), so
 # re-orienting the root flips the whole tree. One redraw, sizes kept.
+# Not between a mirrored layout and an unmirrored one (master/bstack, columns/rows, spiral/vspiral):
+# the master must move from the right to the top, so that's a rebuild.
 root_of() {
   case $1 in
     master|columns|spiral) echo h_tiles ;;
@@ -161,7 +169,7 @@ root_of() {
 }
 pair() { case $1 in master|bstack) echo ms ;; columns|rows) echo cr ;; spiral|vspiral) echo sp ;; monocle|stacked) echo ac ;; esac; }
 if [ -n "$explicit" ] && [ "$n" -gt 0 ] && [ -n "$(pair "$explicit")" ] && [ "$(pair "$explicit")" = "$(pair "${saved:-spiral}")" ] &&
-   [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ]; then
+   [ "$(mirrored "$explicit" && echo m)" = "$(mirrored "${saved:-spiral}" && echo m)" ] && [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ]; then
   [ "$explicit" = "${saved:-spiral}" ] || "$AEROSPACE" layout --window-id "${ord[0]}" "$(root_of "$explicit")"
   save
   exit 0
@@ -172,12 +180,14 @@ if [ "$n" -gt 1 ] && [ -n "$rotate" ]; then
   # order is the master-first order, so walk one window to the other end with
   # swaps instead of rebuilding. Far less redrawing, and split sizes survive.
   intact=$([ "$layout" != centered ] && [ "$(signature)" = "$(cat "$STATE/$ws.sig" 2>/dev/null)" ] && echo 1)
+  nx=dfs-next pv=dfs-prev
+  mirrored "$layout" && nx=dfs-prev pv=dfs-next
   case $rotate in
     next)
-      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[0]}" dfs-next; done
+      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[0]}" "$nx"; done
       ord=("${ord[@]:1}" "${ord[0]}") ;;
     prev)
-      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[n - 1]}" dfs-prev; done
+      [ -n "$intact" ] && for ((k = 1; k < n; k++)); do "$AEROSPACE" swap --window-id "${ord[n - 1]}" "$pv"; done
       ord=("${ord[n - 1]}" "${ord[@]:0:n-1}") ;;
   esac
   if [ -n "$intact" ]; then
@@ -195,7 +205,7 @@ if [ "$n" -gt 0 ]; then
     bstack|grid|rows|vspiral) root=v_tiles back=up fwd=down ;;
     monocle) root=h_accordion back=left fwd=right ;;
     stacked) root=v_accordion back=up fwd=down ;;
-    *) root=h_tiles back=left fwd=right ;;
+    *) root=h_tiles back=right fwd=left ;;   # master deck centered columns spiral: mirrored
   esac
   "$AEROSPACE" flatten-workspace-tree
   "$AEROSPACE" layout --window-id "${cur[0]}" "$root" &>/dev/null
