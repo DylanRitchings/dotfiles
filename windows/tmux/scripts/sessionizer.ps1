@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) {
     # Claude tab for the project (its own status line, C-q jumps to it).
     $ClaudePane = & $tmux new-window -d -P -F '#{pane_id}' -t "${SelectedName}:" -c $Selected
     & $tmux set-option -w -t $ClaudePane '@claude' 1
-    & $tmux send-keys -t $ClaudePane "claude" Enter
+    & $tmux send-keys -t $ClaudePane "claude; exit" Enter   # tab closes with Claude
 
     # shortcut: new-session can return before the session is fully
     # registered server-side on this tmux build, making an immediate

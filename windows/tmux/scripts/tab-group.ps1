@@ -35,7 +35,7 @@ if ($Mode -eq 'other') {
         # Marked @claude in the same command list (Claude line from the
         # start), as on Linux.
         $pane = & $tmux new-window -P -F '#{pane_id}' -t "${s}:" -c $cur.Path ';' set-option -w '@claude' 1
-        & $tmux send-keys -t $pane claude Enter
+        & $tmux send-keys -t $pane 'claude; exit' Enter   # tab closes with Claude
     }
 } else {
     $same = @($wins | Where-Object G -eq $cur.G | ForEach-Object I)
