@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Move between tmux tabs (windows) by group: Claude tabs, and the rest (nvim,
+# shells). Bound in the nix repo, users/dylan/home/tmux.nix.
+#   tab-group next|prev SESSION  next/previous tab in the current tab's group
+#   tab-group other SESSION      last-used tab of the other group; with no
+#                                Claude tab yet, opens one in this pane's dir
+s=$2
+# Same Claude test as the tab colours in tmux.nix.
+g='#{?#{||:#{@claude},#{m:*claude*,#{pane_current_command}}},claude,code}'
+read -r cur grp < <(tmux display -p -t "$s" "#{window_index} $g")
+
+case $1 in
+  other)
+    # Most recently used first, then any window the stack doesn't hold yet.
+    for w in $(tmux display -p -t "$s" '#{session_stack}' | tr , ' ') \
+             $(tmux list-windows -t "$s" -F '#{window_index}'); do
+      [ "$(tmux display -p -t "$s:$w" "$g")" != "$grp" ] && exec tmux select-window -t "$s:$w"
+    done
+    # Marked @claude in the same command list, so it is drawn on the Claude
+    # line from the start; `exec claude` so the tab closes when Claude exits.
+    [ "$grp" = code ] && exec tmux new-window -t "$s:" \
+      -c "$(tmux display -p -t "$s" '#{pane_current_path}')" \; set -w @claude 1 \; send-keys 'exec claude' Enter
+    ;;
+  next|prev)
+    mapfile -t ws < <(tmux list-windows -t "$s" -F "#{window_index} $g" | awk -v g="$grp" '$2 == g { print $1 }')
+    n=${#ws[@]}
+    for i in "${!ws[@]}"; do
+      if [ "${ws[i]}" = "$cur" ]; then
+        if [ "$1" = next ]; then j=$(( (i + 1) % n )); else j=$(( (i + n - 1) % n )); fi
+        exec tmux select-window -t "$s:${ws[j]}"
+      fi
+    done
+    ;;
+esac

@@ -10,7 +10,7 @@ then
   tmux bind-key -n C-t select-pane -R
 else 
   tmux break-pane
-  tmux bind-key -n C-t next-window 
+  tmux bind-key -n C-t run-shell "#{@SCRIPTS}/tmux/tab-group next '#{session_id}'"
 fi
 
 
