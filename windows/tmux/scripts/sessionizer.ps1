@@ -24,8 +24,8 @@ if ($LASTEXITCODE -ne 0) {
     & $tmux send-keys -t $SelectedName "nvim" Enter
     & $tmux new-window -t $SelectedName -c $Selected
     # Claude tab for the project (its own status line, C-q jumps to it).
-    # Typed into a shell so Claude is the pane's foreground process.
     $ClaudePane = & $tmux new-window -d -P -F '#{pane_id}' -t "${SelectedName}:" -c $Selected
+    & $tmux set-option -w -t $ClaudePane '@claude' 1
     & $tmux send-keys -t $ClaudePane "claude" Enter
 
     # shortcut: new-session can return before the session is fully

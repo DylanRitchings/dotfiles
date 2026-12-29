@@ -6,7 +6,7 @@
 #                                Claude tab yet, opens one in this pane's dir
 s=$2
 # Same Claude test as the tab colours in tmux.nix.
-g='#{?#{m:*claude*,#{pane_current_command}},claude,code}'
+g='#{?#{||:#{@claude},#{m:*claude*,#{pane_current_command}}},claude,code}'
 read -r cur grp < <(tmux display -p -t "$s" "#{window_index} $g")
 
 case $1 in
@@ -16,10 +16,10 @@ case $1 in
              $(tmux list-windows -t "$s" -F '#{window_index}'); do
       [ "$(tmux display -p -t "$s:$w" "$g")" != "$grp" ] && exec tmux select-window -t "$s:$w"
     done
-    # Typed into a shell, not run as the window's command: only then is Claude
-    # the pane's foreground process, which the tab grouping goes by.
+    # Marked @claude in the same command list, so it is drawn on the Claude
+    # line from the start; claude is typed into a shell so it can be rerun.
     [ "$grp" = code ] && exec tmux new-window -t "$s:" \
-      -c "$(tmux display -p -t "$s" '#{pane_current_path}')" \; send-keys claude Enter
+      -c "$(tmux display -p -t "$s" '#{pane_current_path}')" \; set -w @claude 1 \; send-keys claude Enter
     ;;
   next|prev)
     mapfile -t ws < <(tmux list-windows -t "$s" -F "#{window_index} $g" | awk -v g="$grp" '$2 == g { print $1 }')

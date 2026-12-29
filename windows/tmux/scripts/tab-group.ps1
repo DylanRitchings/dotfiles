@@ -8,7 +8,7 @@ param([string]$Mode)
 
 $tmux = "C:\Users\dylan\scoop\shims\tmux.exe"
 # Same Claude test as the tab colours in tmux.conf.
-$g = '#{?#{m:*claude*,#{pane_current_command}},claude,code}'
+$g = '#{?#{||:#{@claude},#{m:*claude*,#{pane_current_command}}},claude,code}'
 
 # Session from list-clients: display-message misreports it from run-shell
 # on this tmux build (see sessionizer.ps1).
@@ -32,8 +32,9 @@ if ($Mode -eq 'other') {
     if ($target) {
         & $tmux select-window -t "${s}:$($target.I)"
     } elseif ($cur.G -eq 'code') {
-        # Typed into a shell, not run as the window's command, as on Linux.
-        $pane = & $tmux new-window -P -F '#{pane_id}' -t "${s}:" -c $cur.Path
+        # Marked @claude in the same command list (Claude line from the
+        # start), as on Linux.
+        $pane = & $tmux new-window -P -F '#{pane_id}' -t "${s}:" -c $cur.Path ';' set-option -w '@claude' 1
         & $tmux send-keys -t $pane claude Enter
     }
 } else {
