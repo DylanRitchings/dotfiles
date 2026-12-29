@@ -4,6 +4,7 @@
 #   tab-group.ps1 next|prev   next/previous tab in the current tab's group
 #   tab-group.ps1 other       last-used tab of the other group; with no Claude
 #                             tab yet, opens one in this pane's directory
+#   tab-group.ps1 new|resume  open a Claude tab here (resume: session picker)
 param([string]$Mode)
 
 $tmux = "C:\Users\dylan\scoop\shims\tmux.exe"
@@ -21,6 +22,16 @@ $wins = & $tmux list-windows -t $s -F "#{window_index} #{window_active} #{window
 $cur = $wins | Where-Object Active | Select-Object -First 1
 if (-not $cur) { exit 0 }
 
+function New-ClaudeTab([string]$Command) {
+    $i = & $tmux new-window -P -F '#{window_index}' -t "${s}:" -c $cur.Path
+    # -p, not -w: psmux keeps window-scoped @options server-wide.
+    & $tmux set-option -p -t "${s}:$i" '@claude' 1
+    & $tmux send-keys -t "${s}:$i" "$Command; exit" Enter   # tab closes with Claude
+}
+
+if ($Mode -eq 'new') { New-ClaudeTab 'claude'; exit 0 }
+if ($Mode -eq 'resume') { New-ClaudeTab 'claude --resume'; exit 0 }
+
 if ($Mode -eq 'other') {
     # The tab C-o last left that group from, else the last-used window, else
     # the first. (psmux has no #{session_stack} for a real recent-first list.)
@@ -32,10 +43,7 @@ if ($Mode -eq 'other') {
     if ($target) {
         & $tmux select-window -t "${s}:$($target.I)"
     } elseif ($cur.G -eq 'code') {
-        # Marked @claude in the same command list (Claude line from the
-        # start), as on Linux.
-        $pane = & $tmux new-window -P -F '#{pane_id}' -t "${s}:" -c $cur.Path ';' set-option -w '@claude' 1
-        & $tmux send-keys -t $pane 'claude; exit' Enter   # tab closes with Claude
+        New-ClaudeTab 'claude'
     }
 } else {
     $same = @($wins | Where-Object G -eq $cur.G | ForEach-Object I)

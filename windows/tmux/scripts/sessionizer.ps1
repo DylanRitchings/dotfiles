@@ -24,9 +24,11 @@ if ($LASTEXITCODE -ne 0) {
     & $tmux send-keys -t $SelectedName "nvim" Enter
     & $tmux new-window -t $SelectedName -c $Selected
     # Claude tab for the project (its own status line, C-o jumps to it).
-    $ClaudePane = & $tmux new-window -d -P -F '#{pane_id}' -t "${SelectedName}:" -c $Selected
-    & $tmux set-option -w -t $ClaudePane '@claude' 1
-    & $tmux send-keys -t $ClaudePane "claude; exit" Enter   # tab closes with Claude
+    # Session-qualified target: each psmux session is its own server, so a bare
+    # %id can hit another one. -p, not -w: window @options are server-wide.
+    $ClaudeTab = & $tmux new-window -d -P -F '#{window_index}' -t "${SelectedName}:" -c $Selected
+    & $tmux set-option -p -t "${SelectedName}:$ClaudeTab" '@claude' 1
+    & $tmux send-keys -t "${SelectedName}:$ClaudeTab" "claude; exit" Enter   # tab closes with Claude
 
     # shortcut: new-session can return before the session is fully
     # registered server-side on this tmux build, making an immediate
