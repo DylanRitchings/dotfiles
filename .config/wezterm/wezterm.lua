@@ -58,12 +58,90 @@ local function canonical_path(s)
     p = p:gsub("^/([a-z])/", "%1:/")
   end
   p = p:gsub("^([a-z]):/%1/", "%1:/")
+  p = p:gsub("^/([a-z]:/)", "%1") -- file:///C:/x -> c:/x
   return p
 end
 
 local function repo_name_from_path(s)
   local p = canonical_path(s)
   return p:match("([^/]+)$") or p
+end
+
+-- Claude tabs: ones we open are titled "claude <repo>" (works whatever the
+-- process is called); a tab running claude.exe counts too. They sit together
+-- at the right end of the tab bar, after the project (shell/nvim) tabs.
+local CLAUDE_PREFIX = "claude "
+
+local function is_claude(title, proc)
+  return (title or ""):sub(1, #CLAUDE_PREFIX) == CLAUDE_PREFIX
+    or (proc or ""):lower():find("claude", 1, true) ~= nil
+end
+
+local function mux_tab_is_claude(t)
+  local p = t:active_pane()
+  return is_claude(t:get_title(), p and p:get_foreground_process_name())
+end
+
+-- The tab's repo, from its title, for pairing a project tab with its Claude tab.
+local function tab_repo(t)
+  return ((t:get_title() or ""):gsub("^" .. CLAUDE_PREFIX, ""))
+end
+
+local function spawn_claude_tab(window, dir, repo)
+  local args = { "C:/msys64/msys2_shell.cmd", "-here", "-defterm", "-no-start", "-ucrt64", "-use-full-path", "-shell", "zsh", "-c", "claude; exec zsh" }
+  if dir and dir ~= "" then
+    table.insert(args, 2, "-where")
+    table.insert(args, 3, dir)
+  end
+  local tab = window:mux_window():spawn_tab { set_environment_variables = { CHERE_INVOKING = "1" }, args = args }
+  if tab then
+    tab:set_title(CLAUDE_PREFIX .. (repo or "claude"))
+  end
+  return tab
+end
+
+-- Ctrl+H/L: previous/next tab within the current group (Claude or project).
+local function cycle_group(delta)
+  return wezterm.action_callback(function(window, _)
+    local mw = window:mux_window()
+    local active = mw:active_tab()
+    local want = mux_tab_is_claude(active)
+    local same, idx = {}, nil
+    for _, t in ipairs(mw:tabs()) do
+      if mux_tab_is_claude(t) == want then
+        table.insert(same, t)
+        if t:tab_id() == active:tab_id() then idx = #same end
+      end
+    end
+    if idx then
+      same[(idx - 1 + delta) % #same + 1]:activate()
+    end
+  end)
+end
+
+-- Ctrl+Q: jump to the other group, preferring the same repo's tab; with no
+-- Claude tab yet, open one in this pane's directory.
+local function other_group(window, pane)
+  local mw = window:mux_window()
+  local active = mw:active_tab()
+  local want = not mux_tab_is_claude(active)
+  local repo = tab_repo(active)
+  local first = nil
+  for _, t in ipairs(mw:tabs()) do
+    if mux_tab_is_claude(t) == want then
+      if repo ~= "" and tab_repo(t) == repo then
+        t:activate()
+        return
+      end
+      first = first or t
+    end
+  end
+  if first then
+    first:activate()
+  elseif want then
+    local dir = canonical_path(pane:get_current_working_dir())
+    spawn_claude_tab(window, dir, repo ~= "" and repo or repo_name_from_path(dir))
+  end
 end
 
 local function list_projects()
@@ -116,8 +194,14 @@ local function open_or_focus_project(window, pane, cwd)
   local found_tab = nil
   local tabs = window:mux_window():tabs()
 
+  -- Project tabs only: a Claude tab in the same directory isn't a match.
+  local first_claude_index = nil
   for idx, t in ipairs(tabs) do
     local panes = t:panes()
+    if mux_tab_is_claude(t) then
+      first_claude_index = first_claude_index or idx - 1
+      panes = {}
+    end
     for _, p in ipairs(panes) do
       local tab_cwd = canonical_path(p and p:get_current_working_dir())
       if tab_cwd ~= "" and (tab_cwd:find(match_cwd, 1, true) or match_cwd:find(tab_cwd, 1, true)) then
@@ -190,15 +274,42 @@ local function open_or_focus_project(window, pane, cwd)
   window:perform_action(act.ActivatePaneByIndex(0), shell_pane)
   window:perform_action(act.TogglePaneZoomState, shell_pane)
   set_stacked_view(window:mux_window():active_tab(), true)
+
+  -- Keep the project before the Claude section, then open its Claude tab
+  -- (spawned last, so it joins the end) and come back to the project.
+  if first_claude_index then
+    window:perform_action(act.MoveTab(first_claude_index), shell_pane)
+  end
+  spawn_claude_tab(window, selected_path, repo_name)
+  if new_tab then
+    new_tab:activate()
+  end
 end
 
-wezterm.on("format-tab-title", function(tab, _, _, _, _, max_width)
+wezterm.on("format-tab-title", function(tab, tabs, _, _, _, max_width)
   local title = tab.tab_title
   if not title or title == "" then
     title = tab.active_pane and tab.active_pane.title or "shell"
   end
-  local clipped = wezterm.truncate_right(title, math.max(1, max_width - 2))
-  return { { Text = " " .. clipped .. " " } }
+  local function claude(t)
+    return is_claude(t.tab_title, t.active_pane and t.active_pane.foreground_process_name)
+  end
+  if not claude(tab) then
+    local clipped = wezterm.truncate_right(title, math.max(1, max_width - 2))
+    return { { Text = " " .. clipped .. " " } }
+  end
+  -- Claude tabs: peach (catppuccin mocha, as in tmux), a divider before the
+  -- first. tabs is 1-based and tab_index 0-based, so this is the tab before.
+  local prev = tabs[tab.tab_index]
+  local divider = (prev and claude(prev)) and "" or " ┃ "
+  title = title:gsub("^" .. CLAUDE_PREFIX, "✳ ")
+  local clipped = wezterm.truncate_right(title, math.max(1, max_width - 2 - #divider))
+  return {
+    { Text = divider },
+    { Background = { Color = tab.is_active and "#fab387" or "#45475a" } },
+    { Foreground = { Color = tab.is_active and "#11111b" or "#fab387" } },
+    { Text = " " .. clipped .. " " },
+  }
 end)
 
 local function toggle_vertical_pane(window, pane)
@@ -313,9 +424,11 @@ return {
       window:toast_notification("WezTerm", "F12 binding works", nil, 1500)
     end) },
 
-    -- Tab navigation (Ctrl+H/L)
-    { key = "h", mods = "CTRL", action = act.ActivateTabRelative(-1) },
-    { key = "l", mods = "CTRL", action = act.ActivateTabRelative(1) },
+    -- Tab navigation (Ctrl+H/L) within Claude tabs or within project tabs;
+    -- Ctrl+Q jumps between the two (same repo first), opening Claude if none
+    { key = "h", mods = "CTRL", action = cycle_group(-1) },
+    { key = "l", mods = "CTRL", action = cycle_group(1) },
+    { key = "q", mods = "CTRL", action = wezterm.action_callback(other_group) },
 
     -- Ctrl+T works in both modes: split view switches panes, stacked view swaps hidden pane
     { key = "t", mods = "CTRL", action = wezterm.action_callback(toggle_vertical_pane) },
