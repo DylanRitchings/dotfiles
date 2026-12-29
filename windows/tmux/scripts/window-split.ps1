@@ -8,5 +8,5 @@ if ($paneCount -eq 2) {
     & $tmux bind-key -n C-t select-pane -R
 } else {
     & $tmux break-pane
-    & $tmux bind-key -n C-t next-window
+    & $tmux bind-key -n C-t run-shell '#{@PWSH} -NoLogo -NoProfile -File #{@SCRIPTS}/tab-group.ps1 next'
 }
