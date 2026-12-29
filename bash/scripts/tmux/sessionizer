@@ -34,7 +34,7 @@ if ! tmux has-session -t=$selected_name 2> /dev/null; then
     tmux new-session -ds $selected_name -c $selected
     tmux send-keys -t $selected_name "nvim" C-m
     tmux new-window -t $selected_name -c $selected
-    # Claude tab for the project (its own status line, C-q jumps to it).
+    # Claude tab for the project (its own status line, C-o jumps to it).
     claude_pane=$(tmux new-window -d -P -F '#{pane_id}' -t "$selected_name:" -c "$selected")
     tmux set -w -t "$claude_pane" @claude 1
     tmux send-keys -t "$claude_pane" "exec claude" C-m   # tab closes with Claude

@@ -22,7 +22,7 @@ $cur = $wins | Where-Object Active | Select-Object -First 1
 if (-not $cur) { exit 0 }
 
 if ($Mode -eq 'other') {
-    # The tab C-q last left that group from, else the last-used window, else
+    # The tab C-o last left that group from, else the last-used window, else
     # the first. (psmux has no #{session_stack} for a real recent-first list.)
     $other = if ($cur.G -eq 'claude') { 'code' } else { 'claude' }
     $back = & $tmux show-options -qv -t $s "@tab_group_$other"

@@ -23,7 +23,7 @@ if ($LASTEXITCODE -ne 0) {
     & $tmux new-session -ds $SelectedName -c $Selected
     & $tmux send-keys -t $SelectedName "nvim" Enter
     & $tmux new-window -t $SelectedName -c $Selected
-    # Claude tab for the project (its own status line, C-q jumps to it).
+    # Claude tab for the project (its own status line, C-o jumps to it).
     $ClaudePane = & $tmux new-window -d -P -F '#{pane_id}' -t "${SelectedName}:" -c $Selected
     & $tmux set-option -w -t $ClaudePane '@claude' 1
     & $tmux send-keys -t $ClaudePane "claude; exit" Enter   # tab closes with Claude
