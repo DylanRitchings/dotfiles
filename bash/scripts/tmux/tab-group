@@ -19,7 +19,7 @@ case $1 in
     # Marked @claude in the same command list, so it is drawn on the Claude
     # line from the start; `exec claude` so the tab closes when Claude exits.
     [ "$grp" = code ] && exec tmux new-window -t "$s:" \
-      -c "$(tmux display -p -t "$s" '#{pane_current_path}')" \; set -w @claude 1 \; send-keys 'exec claude' Enter
+      -c "$(tmux display -p -t "$s" '#{pane_current_path}')" \; set -w @claude 1 \; send-keys 'exec claude --resume' Enter
     ;;
   next|prev)
     mapfile -t ws < <(tmux list-windows -t "$s" -F "#{window_index} $g" | awk -v g="$grp" '$2 == g { print $1 }')
