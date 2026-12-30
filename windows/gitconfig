@@ -1,0 +1,27 @@
+# Port of nix-home/users/dylan/home/git.nix, included from ~/.gitconfig:
+#   git config --global include.path ~/dev/repos/dotfiles/windows/gitconfig
+# Left out: the git@ insteadOf (https only here) and the Syncthing stat tweaks.
+[init]
+	defaultBranch = main
+[push]
+	autoSetupRemote = true
+[pull]
+	rebase = true
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	features = side-by-side
+[alias]
+	br = branch
+	co = checkout
+	st = status
+	ls = log --pretty=format:\"%C(yellow)%h%Cred%d\\ %Creset%s%Cblue\\ [%cn]\" --decorate
+	ll = log --pretty=format:\"%C(yellow)%h%Cred%d\\ %Creset%s%Cblue\\ [%cn]\" --decorate --numstat
+	cm = commit -m
+	ca = commit -am
+	dc = diff --cached
+	amend = commit --amend -m
+	update = submodule update --init --recursive
+	foreach = submodule foreach
