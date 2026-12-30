@@ -1,0 +1,29 @@
+# Windows entry point: imports the shared config, overrides the mac-only shell.
+general.import = ["C:/Users/dylan/dev/repos/dotfiles/.config/alacritty/alacritty.toml"]
+
+[terminal.shell]
+program = "C:/Users/dylan/scoop/shims/tmux.exe"
+args = ["-f", "C:/Users/dylan/dev/repos/dotfiles/windows/tmux/tmux.conf", "new-session", "-A", "-s", "main"]
+
+[window]
+opacity = 1.0
+
+[keyboard]
+# Base config binds Alt+V to terminal Paste (harmless on mac, where Claude
+# Code's image-paste shortcut is Ctrl+V). On Windows the shortcut is Alt+V,
+# so that binding ate the keystroke before Claude Code ever saw it.
+# ReceiveChar didn't reproduce it correctly (worked in Windows Terminal,
+# not Alacritty) - it likely drops the Alt modifier's ESC-prefix instead of
+# reproducing it. Send the literal "Alt sends Escape" sequence (ESC + v)
+# that ConPTY/Windows Terminal already forward by convention for unbound
+# Alt+key combos - that's what Claude Code's win32 image-paste detects.
+#
+# Plain Ctrl+V: Alacritty's own default paste binding is Ctrl+Shift+V, so
+# bare Ctrl+V is bound here for text paste. Claude Code hardcodes Alt+V as
+# the only image-paste trigger on win32 (confirmed upstream: Ctrl+V is
+# always text-only on Windows, regardless of terminal) - there is no
+# terminal-side way to make Ctrl+V also do image paste here.
+bindings = [
+  { key = "v", mods="Alt", chars = "\u001bv" },
+  { key = "v", mods="Control", action = "Paste" },
+]
