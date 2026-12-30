@@ -1,3 +1,5 @@
 # .gitattributes
 .env filter=git-crypt
 *.key filter=git-crypt
+# bash can't run CRLF scripts, and Windows git checks out CRLF by default
+*.sh text eol=lf
